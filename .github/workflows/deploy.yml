@@ -1,0 +1,60 @@
+# 推到 main 分支時，自動打包並發布到 GitHub Pages（2026-12-14）
+#
+# 第一次要先到 GitHub 網頁：repo → Settings → Pages → Build and deployment → Source 選「GitHub Actions」。
+# 之後用 GitHub Desktop 推（Push origin）到 main，約 2–3 分鐘網站就會更新；
+# 進度在 repo 的 Actions 分頁看，失敗的話網站維持上一版，不會壞掉。
+# 也可以在 Actions 分頁手動按「Run workflow」重新發布。
+
+name: 部署到 GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同時只跑一次；新的推上來就取消還在排隊的舊版
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # 網站放在 https://<帳號>.github.io/<repo 名稱>/，打包時要告訴 Nuxt 這個子路徑；
+      # repo 名稱是 <帳號>.github.io 的話就是放在根目錄
+      - name: 打包
+        run: |
+          REPO="${{ github.event.repository.name }}"
+          if [[ "$REPO" == *.github.io ]]; then BASE="/"; else BASE="/$REPO/"; fi
+          echo "子路徑：$BASE"
+          NUXT_APP_BASE_URL="$BASE" npm run generate:gh-pages
+          touch .output/public/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .output/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

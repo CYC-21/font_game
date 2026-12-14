@@ -1,0 +1,305 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * 電字遊樂場 — 共通視覺（依 KV：深夜藍紫背景、像素星點、透視格線、黃橘漸層像素字）
+ */
+@font-face {
+  font-family: 'Cubic 11';
+  src:
+    url('../fonts/cubic-11/Cubic_11.woff2') format('woff2'),
+    url('../fonts/cubic-11/Cubic_11.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* 色票 */
+  --c-night: #05041a;
+  --c-deep: #120a33;
+  --c-purple: #2a1257;
+  --c-yellow: #ffe81a;
+  --c-amber: #ffb000;
+  --c-orange: #ff6a13;
+  --c-blue: #1c22b8;
+  --c-blue-dark: #10138a;
+  --c-cyan: #46f2ff;
+  --c-teal: #2fd3a6;
+  --c-white: #f4f4ff;
+  --c-dim: #9a9ad6;
+  --c-red: #ff4d6d;
+  --c-panel: rgba(12, 9, 44, 0.86);
+
+  /*
+   * 介面字型：俐方體11號 Cubic 11（SIL OFL 1.1，授權檔在 assets/fonts/cubic-11/OFL.txt，
+   * 網站上也放一份在 /fonts/cubic-11/OFL.txt）
+   * --font-display：標題、像素大字
+   * --font-body：內文
+   * --font-num：數字、計時
+   * 遊戲題目用的字型另外設定（例如組字的 ZUZI_FONT），不在這裡。
+   */
+  --font-display: 'Cubic 11', 'PingFang TC', 'Noto Sans TC', system-ui, sans-serif;
+  --font-body: 'Cubic 11', 'PingFang TC', 'Noto Sans TC', system-ui, sans-serif;
+  --font-num: 'Cubic 11', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+/*
+ * 孤行寡字（2026-12-14 使用者要求：所有顯示都要注意）
+ * - 全站繼承 text-wrap: balance：各行等長，最後一行不會只剩一兩個字。
+ *   實測 Chrome 的 pretty 管不到兩行的短句（「……越後面分數／越重」照樣孤字），所以短字一律用 balance。
+ *   balance 只處理 6 行以內（Chrome），更長的段落會照一般換行。
+ * - 長段落（文字風景的維基內文）用 pretty：只調最後幾行，不會整段變窄；不支援 pretty 的瀏覽器照一般換行。
+ * - 成績圖（canvas）另外在 utils/shareCard.ts 的 wrap() 處理。
+ */
+html {
+  text-wrap: balance;
+}
+.article {
+  text-wrap: wrap;
+  text-wrap: pretty;
+}
+
+html,
+body {
+  background: var(--c-night);
+  color: var(--c-white);
+  font-family: var(--font-body);
+  /* 點陣字只有一個字重，不讓瀏覽器自己加粗、做斜體（會糊掉） */
+  font-synthesis: none;
+  /* 全站點陣效果：字不做平滑（文字風景的維基內文另外開回來） */
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
+}
+/* 題目圖片（字力測驗的字樣、維基圖片）保持原樣，其餘畫布、圖示用像素放大 */
+canvas,
+svg {
+  image-rendering: pixelated;
+}
+
+/* ───────── 面板 ───────── */
+.px-panel {
+  position: relative;
+  background: var(--c-panel);
+  border: 3px solid var(--c-blue);
+  box-shadow:
+    0 0 0 3px var(--c-night),
+    0 0 18px rgba(70, 242, 255, 0.25),
+    inset 0 0 0 2px rgba(70, 242, 255, 0.18);
+}
+
+.px-panel--hot {
+  border-color: var(--c-cyan);
+  box-shadow:
+    0 0 0 3px var(--c-night),
+    0 0 24px rgba(70, 242, 255, 0.55);
+}
+
+/* ───────── 按鈕 ───────── */
+.px-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 0.55em 1.2em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--c-night);
+  background: linear-gradient(180deg, var(--c-yellow), var(--c-amber) 60%, var(--c-orange));
+  border: 3px solid var(--c-cyan);
+  box-shadow: 4px 4px 0 var(--c-blue);
+  cursor: pointer;
+  transition: transform 0.06s, box-shadow 0.06s, filter 0.15s;
+  user-select: none;
+}
+.px-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.px-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--c-blue);
+}
+.px-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.px-btn--ghost {
+  color: var(--c-cyan);
+  background: transparent;
+  border-color: var(--c-blue);
+  box-shadow: 4px 4px 0 var(--c-blue-dark);
+}
+.px-btn--teal {
+  background: linear-gradient(180deg, #7dffd9, var(--c-teal));
+}
+.px-btn--danger {
+  color: var(--c-white);
+  background: linear-gradient(180deg, #ff7a8f, var(--c-red));
+}
+.px-btn--sm {
+  padding: 0.35em 0.8em;
+  font-size: 0.875rem;
+  border-width: 2px;
+  box-shadow: 3px 3px 0 var(--c-blue);
+}
+
+/* ───────── 輸入框 ───────── */
+.px-input {
+  width: 100%;
+  padding: 0.5em 0.75em;
+  font-family: var(--font-num);
+  letter-spacing: 0.08em;
+  color: var(--c-yellow);
+  background: rgba(5, 4, 26, 0.9);
+  border: 3px solid var(--c-blue);
+  outline: none;
+  caret-color: var(--c-cyan);
+}
+.px-input::placeholder {
+  color: rgba(154, 154, 214, 0.55);
+}
+.px-input:focus {
+  border-color: var(--c-cyan);
+  box-shadow: 0 0 0 3px var(--c-night), 0 0 0 5px var(--c-cyan);
+}
+.px-select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.2em;
+  background-image: linear-gradient(45deg, transparent 50%, var(--c-cyan) 50%), linear-gradient(135deg, var(--c-cyan) 50%, transparent 50%);
+  background-position: calc(100% - 1.15em) 55%, calc(100% - 0.8em) 55%;
+  background-size: 0.35em 0.35em;
+  background-repeat: no-repeat;
+}
+.px-select.empty {
+  color: rgba(154, 154, 214, 0.75);
+}
+.px-select option {
+  color: var(--c-white);
+  background: var(--c-night);
+}
+.px-select option:disabled {
+  color: rgba(154, 154, 214, 0.45);
+}
+
+/* ───────── 文字 ───────── */
+.px-kicker {
+  font-family: var(--font-display);
+  color: var(--c-yellow);
+  letter-spacing: 0.12em;
+}
+.px-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.px-label {
+  font-size: 0.8rem;
+  color: var(--c-dim);
+  letter-spacing: 0.1em;
+}
+.px-tag {
+  display: inline-block;
+  padding: 0.15em 0.55em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--c-cyan);
+  border: 2px solid var(--c-cyan);
+}
+.px-tag--warn {
+  color: var(--c-orange);
+  border-color: var(--c-orange);
+}
+
+.blink {
+  animation: px-blink 1.1s steps(2, start) infinite;
+}
+@keyframes px-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes px-shake {
+  0%, 100% { transform: translateX(0); }
+  25%, 75% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+}
+.px-shake {
+  animation: px-shake 0.3s steps(4) 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink,
+  .px-shake {
+    animation: none;
+  }
+}
+
+/* ───────── 表格 ───────── */
+.px-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.px-table th {
+  text-align: left;
+  font-weight: 700;
+  color: var(--c-dim);
+  padding: 0.5em 0.6em;
+  border-bottom: 2px solid var(--c-blue);
+  white-space: nowrap;
+}
+.px-table td {
+  padding: 0.45em 0.6em;
+  border-bottom: 1px solid rgba(28, 34, 184, 0.45);
+}
+.px-table tr:hover td {
+  background: rgba(70, 242, 255, 0.05);
+}
+
+/* ───────── 手把／鍵盤選到的東西（composables/useScreenNav.ts） ───────── */
+[data-nav-on] {
+  outline: 4px solid var(--c-cyan);
+  outline-offset: 3px;
+  animation: nav-on 0.8s steps(1) infinite;
+}
+@keyframes nav-on {
+  50% { outline-color: var(--c-white); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-nav-on] { animation: none; }
+}
+
+/* ───────── 結算面板的「NEW RECORD」蓋章（composables/useResultStage.ts） ───────── */
+.new-record.stamp {
+  animation:
+    stamp-in 0.32s steps(4) both,
+    stamp-blink 0.9s 0.6s steps(1) infinite;
+}
+@keyframes stamp-in {
+  from { transform: scale(2.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes stamp-blink {
+  50% { color: var(--c-yellow); }
+}
+
+/* ───────── 觸控／鍵盤（通用版）─────────
+ * kb-only：只在有滑鼠的電腦顯示（鍵盤操作說明）
+ * touch-only：只在觸控螢幕顯示（手機按鈕）
+ */
+@media (hover: none), (pointer: coarse) {
+  .kb-only { display: none !important; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .touch-only { display: none !important; }
+}
+/* 手機：點兩下不放大、不出現藍色點擊框 */
+button, a, [data-nav] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}

@@ -60,7 +60,7 @@ watch(phase, (p) => {
   navRefresh()
   if (p !== 'over') return
   const l = lanes.value[0]
-  if (l) newRecord.value = submit(l.points, `「${g.word.value}」吻合度 ${l.accuracy.toFixed(1)}%`)
+  if (l) newRecord.value = submit(l.points, `「${g.word.value}」吻合度 ${l.accuracy.toFixed(1)}%・時間加分 +${l.speedPoints}`)
 })
 
 /* 結算節奏：慶祝播完才開成績、「再玩一次」先鎖一下、新紀錄蓋章（composables/useResultStage.ts） */
@@ -86,7 +86,7 @@ function shareResult() {
       title: resultTitle.value,
       big: String(l?.points ?? 0),
       bigUnit: '分',
-      lines: [`「${g.word.value}」吻合度 ${l?.accuracy.toFixed(1) ?? 0}%`, `評價 ${l?.grade?.mark ?? '-'}　${l?.grade?.line ?? ''}`.trim()],
+      lines: [`「${g.word.value}」吻合度 ${l?.accuracy.toFixed(1) ?? 0}%`, `吻合 ${l?.accPoints ?? 0} 分＋時間加分 ${l?.speedPoints ?? 0} 分`, `評價 ${l?.grade?.mark ?? '-'}　${l?.grade?.line ?? ''}`.trim()],
       record: newRecord.value,
       sections: [
         { heading: '你拼的字', layout: 'grid' as const, cols, bg: 'dark' as const, items: rs.map((r) => ({ imgs: [r.placed], text: `${r.pct}%`, tone: 'p1' as const })) },
@@ -121,7 +121,9 @@ function lockNow() {
         <li class="touch-only">・手機：用下方的 ◀ ▶ 對準（按住連續移動）、按住 ▼ 加速，按「停住」或直接點盤面停住。</li>
         <li class="kb-only">・鍵盤：A D 或 ← → 對準、S 或 ↓ 加速、空白鍵或 Enter 停住（也可以點盤面）。Esc 離開。</li>
         <li>・每過一個字落下會加快（同一個字內不變，換字前會預告）；越後面的字在總分的佔比越重。差幾 px 以內都算對齊。</li>
-        <li>・吻合度 {{ ZUZI.floor }}% 以下 0 分、{{ ZUZI.ceil }}% 以上滿分 1000 分，會記成這台裝置的最佳紀錄。</li>
+        <li>・吻合分：吻合度 {{ ZUZI.floor }}% 以下 0 分、{{ ZUZI.ceil }}% 以上 {{ ZUZI.accMax }} 分。</li>
+        <li>・<b class="text-[var(--c-yellow)]">時間加分</b>（最多 {{ ZUZI.speedMax }} 分）：按住加速讓方塊早點到位，省越多時間加越多；但要拼得準才算，亂丟拿不到。</li>
+        <li>・總分最高 {{ ZUZI.accMax + ZUZI.speedMax }} 分，會記成這台裝置的最佳紀錄。</li>
       </ul>
     </details>
     <NuxtLink to="/" class="text-sm text-[var(--c-dim)] hover:text-[var(--c-cyan)]">← 回首頁</NuxtLink>
@@ -209,6 +211,7 @@ function lockNow() {
             </div>
           </div>
           <p class="pts px-num">{{ lane.points }}<small> 分</small></p>
+          <p class="breakdown">吻合 <b class="px-num">{{ lane.accPoints }}</b>＋時間加分 <b class="px-num">{{ lane.speedPoints }}</b></p>
           <p class="text-sm text-[var(--c-dim)]">最佳紀錄 {{ best ? `${best.value} 分` : '—' }}</p>
           <p class="px-label mt-3">你拼的字</p>
           <div class="row">
@@ -485,6 +488,15 @@ kbd {
 }
 .acc small {
   font-size: 0.5em;
+}
+.breakdown {
+  margin-top: 0.15rem;
+  font-size: 14px;
+  color: var(--c-dim);
+}
+.breakdown b {
+  font-weight: 700;
+  color: var(--c-teal);
 }
 .pts {
   margin-top: 0.2rem;

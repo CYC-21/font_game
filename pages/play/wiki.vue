@@ -2,7 +2,7 @@
 import { getGame } from '~/utils/games'
 import { useBgm } from '~/utils/bgm'
 import { WIKI } from '~/utils/scoring'
-import { WIKI_MAX_SHORTEST, WIKI_POOLS, wikiPairs } from '~/utils/wikiBank'
+import { WIKI_MAX_SHORTEST, WIKI_MIN_SHORTEST, WIKI_POOLS, wikiPairs } from '~/utils/wikiBank'
 
 // 背景音樂（循環播放；credit 顯示在畫面底部，見 utils/bgm.ts）
 useBgm('wiki')
@@ -147,8 +147,10 @@ function runSearch() {
   clearHits()
   const q = query.value.trim().toLowerCase()
   if (!q || !article.value) return
-  const list = [...article.value.querySelectorAll<HTMLElement>('a.wl')].filter(
-    (a) => (a.textContent || '').toLowerCase().includes(q) || (a.dataset.wiki || '').toLowerCase().includes(q),
+  // 只比對畫面上看得到的連結文字，不比對連結背後的條目名稱：
+  // 例如「Q」連到「點 (印刷)」，搜「印刷」找到「Q」會讓人看不懂（2026-12-15 使用者回報）
+  const list = [...article.value.querySelectorAll<HTMLElement>('a.wl')].filter((a) =>
+    (a.textContent || '').toLowerCase().includes(q),
   )
   for (const el of list) el.classList.add('hit')
   hits.value = list
@@ -253,6 +255,23 @@ const pathHidden = computed(() => Math.max(0, path.value.length - PATH_SHOW))
 
 /* ───────── 成績圖（utils/shareCard.ts） ───────── */
 const shareImg = useShareImage()
+/**
+ * 成績圖要不要畫出自己走的路線（2026-12-15 使用者要求：分享時可以不暴雷）。
+ * 預設「不顯示」；選擇記在這台裝置。
+ */
+const SHARE_PATH_KEY = 'arcade.wiki.sharePath'
+const sharePath = ref(false)
+onMounted(() => {
+  sharePath.value = localStorage.getItem(SHARE_PATH_KEY) === '1'
+})
+function setSharePath(on: boolean) {
+  sharePath.value = on
+  try {
+    localStorage.setItem(SHARE_PATH_KEY, on ? '1' : '0')
+  } catch {
+    /* 無痕模式存不了就算了 */
+  }
+}
 function shareResult() {
   void shareImg.run(game.title, () => {
     const p = pair.value!
@@ -263,9 +282,13 @@ function shareResult() {
       title: resultTitle.value,
       big: completed.value ? String(points.value) : undefined,
       bigUnit: '分',
-      lines: [`${p.start} → ${p.end}`, completed.value ? `${usedSec.value} 秒・${steps.value} 步（最短 ${p.shortest} 步）` : `走了 ${steps.value} 步，還沒走到`],
+      lines: [
+        `${p.start} → ${p.end}`,
+        completed.value ? `${usedSec.value} 秒・${steps.value} 步（最短 ${p.shortest} 步）` : `走了 ${steps.value} 步，還沒走到`,
+        ...(sharePath.value ? [] : ['路線保密中，換你挑戰看看！']),
+      ],
       record: newRecord.value,
-      sections: [{ heading: '你走的路線', layout: 'flow' as const, items: route }],
+      sections: sharePath.value ? [{ heading: '你走的路線', layout: 'flow' as const, items: route }] : [],
     }
   })
 }
@@ -282,7 +305,7 @@ function shareResult() {
         <li>・從起點的維基百科條目出發，<b class="text-[var(--c-white)]">只能點內文裡的連結</b>，走到終點條目就過關。</li>
         <li>・限時 {{ limitMin }} 分鐘；等頁面載入的時間不算。<b class="text-[var(--c-white)]">需要網路</b>（條目即時從中文維基百科抓）。</li>
         <li>・每點一次連結算一步，按「上一頁」也算一步。</li>
-        <li>・每組都事先算過，最短 {{ WIKI_MAX_SHORTEST }} 步以內一定走得到。</li>
+        <li>・每組都事先算過，最短 {{ WIKI_MIN_SHORTEST }}～{{ WIKI_MAX_SHORTEST }} 步一定走得到。</li>
         <li>・走到「有通往終點連結」的頁面時，上方會出現提示，那個連結也會發光。</li>
         <li>・「找連結」可以搜尋這一頁的連結（手機要先按標題旁的放大鏡），用 ▲ ▼ 切換；點目錄只會捲動，不算步數。</li>
         <li class="kb-only">・鍵盤：Ctrl／⌘＋F 跳到找連結，Enter 下一個、Ctrl／⌘＋Enter 直接點。</li>
@@ -384,8 +407,9 @@ function shareResult() {
       >
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div class="wiki-body" v-html="page.html" />
+        <!-- 只寫台灣正體的條目名稱：正式標題可能是簡體（例：短视频），不顯示出來 -->
         <p class="credit">
-          本頁文字取自中文維基百科〈{{ page.display }}〉條目（zh.wikipedia.org/wiki/{{ page.title }}），依 CC BY-SA 4.0
+          本頁文字取自中文維基百科（zh.wikipedia.org）〈{{ page.display }}〉條目，依 CC BY-SA 4.0
           授權使用。為了遊戲，本頁移除了註腳、參考資料與外部連結，並把條目連結改成遊戲內跳轉；圖片授權請見各圖片在維基共享資源的說明頁。
         </p>
       </div>
@@ -446,6 +470,12 @@ function shareResult() {
         </ol>
 
         <p class="mt-2 text-xs text-[var(--c-dim)]">點條目名稱可以看維基百科原文（CC BY-SA 4.0）</p>
+        <!-- 成績圖要不要畫路線：分享時可以不暴雷 -->
+        <div class="share-path" role="radiogroup" aria-label="成績圖要不要顯示路線">
+          <span class="px-label">成績圖</span>
+          <button type="button" role="radio" class="sp-opt" :class="{ on: !sharePath }" :aria-checked="!sharePath" @click="setSharePath(false)">不顯示路線</button>
+          <button type="button" role="radio" class="sp-opt" :class="{ on: sharePath }" :aria-checked="sharePath" @click="setSharePath(true)">顯示我的路線</button>
+        </div>
         <ResultNext :lock-left="lockLeft" :share="{ busy: shareImg.busy.value, note: shareImg.note.value }" @again="again" @menu="toMenu" @share="shareResult" />
       </section>
     </div>
@@ -974,6 +1004,32 @@ function shareResult() {
 }
 .route-label {
   margin-top: 1.25rem;
+}
+.share-path {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 0.5rem;
+}
+.sp-opt {
+  padding: 0.3rem 0.75rem;
+  font-size: 14px;
+  color: var(--c-dim);
+  background: transparent;
+  border: 2px solid var(--c-blue);
+}
+.sp-opt.on {
+  color: var(--c-night);
+  background: var(--c-cyan);
+  border-color: var(--c-cyan);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sp-opt:not(.on):hover {
+    color: var(--c-white);
+    border-color: var(--c-cyan);
+  }
 }
 .route {
   margin-top: 0.4rem;

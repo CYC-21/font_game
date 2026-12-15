@@ -221,7 +221,50 @@ export async function fetchWikiPage(title: string, signal?: AbortSignal): Promis
   )
   const p = data.parse
   const display = new DOMParser().parseFromString(p.displaytitle || p.title, 'text/html').body.textContent || p.title
-  return { title: p.title, display, html: cleanHtml(p.text) }
+  return { title: p.title, display, html: await convertMislabeledHan(cleanHtml(p.text), signal) }
+}
+
+/** 本來就會寫漢字的語言：這些標記裡的簡體／日文漢字是刻意的（例：「簡化字：年夜饭」），不轉 */
+const HAN_LANGS = new Set(['zh', 'ja', 'ko', 'vi', 'lzh', 'yue', 'wuu', 'hak', 'nan', 'gan', 'cdo', 'cjy', 'hsn', 'cmn', 'za'])
+const HAN = /[㐀-鿿]/
+
+/**
+ * 維基百科只會把「中文」的部分轉成台灣正體。有些條目把中文句子誤標成別的語言
+ * （例：〈報紙〉把一段簡體中文標成中古英語 lang="enm"），那段就沒被轉換。
+ * 找出「標成不寫漢字的語言、裡面卻有漢字」的文字，再請維基百科轉一次（多一個請求，只有這種頁面才會發生）。
+ * 轉換失敗就維持原樣，不影響遊戲。
+ */
+async function convertMislabeledHan(html: string, signal?: AbortSignal): Promise<string> {
+  const doc = new DOMParser().parseFromString(`<div id="root">${html}</div>`, 'text/html')
+  const root = doc.getElementById('root')!
+  const nodes: Text[] = []
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+    if (!HAN.test(n.data)) continue
+    const lang = n.parentElement?.closest('[lang]')?.getAttribute('lang')
+    if (!lang) continue
+    if (HAN_LANGS.has(lang.toLowerCase().split('-')[0]!)) continue
+    // 含維基語法符號的跳過（送去轉換會被當成語法解讀）
+    if (/[<>&|{}[\]'~=_]/.test(n.data)) continue
+    nodes.push(n)
+  }
+  if (!nodes.length) return html
+  const batch = nodes.slice(0, 80)
+  try {
+    const text = batch.map((n, i) => `<span data-i="${i}">${n.data.trim()}</span>`).join('\n')
+    const data = await call({ action: 'parse', contentmodel: 'wikitext', text, variant: 'zh-tw', prop: 'text', disablelimitreport: '1' }, signal)
+    const out = new DOMParser().parseFromString(data.parse.text, 'text/html')
+    out.querySelectorAll<HTMLElement>('span[data-i]').forEach((s) => {
+      const n = batch[Number(s.dataset.i)]
+      const core = n?.data.trim()
+      // 簡轉繁是一字對一字：長度不同代表被維基語法改動過，保險起見不換
+      if (n && core && s.textContent && s.textContent.length === core.length) n.data = n.data.replace(core, s.textContent)
+    })
+  } catch (e) {
+    if (signal?.aborted) throw e
+    return html
+  }
+  return root.innerHTML
 }
 
 /** 終點的一句話說明（台灣正體） */

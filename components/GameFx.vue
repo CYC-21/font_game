@@ -77,7 +77,7 @@ function onKey(e: KeyboardEvent) {
 /** 所有像素按鈕按下去都有一聲「嗶」 */
 function onClick(e: MouseEvent) {
   const b = (e.target as HTMLElement | null)?.closest?.('.px-btn, .px-tap')
-  // data-no-click：按鈕自己會出聲（例如 /sound 的試聽鈕），不要再疊一聲「嗶」
+  // data-no-click：按鈕自己會出聲，不要再疊一聲「嗶」
   if (b && !(b as HTMLButtonElement).disabled && !b.hasAttribute('data-no-click')) sfx('click')
 }
 
@@ -146,11 +146,11 @@ watch(
   <div v-if="!state.muted" class="fx-audio">
     <p v-if="state.audioCheck?.ok" :key="state.audioCheck.id" class="fx-audio-box ok">
       ♪ 音效已開啟：應該剛聽到「叮叮叮」<br />
-      <small>沒聽到？檢查電腦音量／輸出裝置，以及 Safari 分頁有沒有被靜音；還是不行請開 /sound 詳細測試</small>
+      <small>沒聽到？檢查裝置音量、手機是否在靜音模式，以及瀏覽器分頁有沒有被靜音</small>
     </p>
     <button v-else-if="state.audioCheck" :key="state.audioCheck.id" type="button" class="fx-audio-box fail" tabindex="-1" @click="testAudio">
       ✕ 瀏覽器沒有放行音效（狀態：{{ state.audioCheck.state }}）<br />
-      <small>Safari：設定 → 網站 → 自動播放 → 這個網站改「允許所有自動播放」，重新整理後再點這裡測試；詳細測試請開 /sound</small>
+      <small>點這裡再試一次；還是不行，重新整理頁面、先點一下畫面再打開聲音</small>
     </button>
     <button v-else-if="!state.audioReady" type="button" class="fx-audio-box lock" tabindex="-1" @click="testAudio">
       <span class="blink"><PixelIcon name="mute" :px="2" /></span> 音效還沒開：點這裡測試音效（或點畫面／按鍵盤任一鍵）

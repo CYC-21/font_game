@@ -90,7 +90,7 @@ function shareResult() {
             return {
               imgs: [o ? it.solved : it.face],
               tone: o === 0 ? ('none' as const) : solo ? ('good' as const) : o === 1 ? ('p1' as const) : ('p2' as const),
-              text: solo || o === 0 ? undefined : `${o === 1 ? '1P ○' : '2P ✕'}${isWin(pos) ? ' ★' : ''}`,
+              text: solo || o === 0 ? undefined : `${o === 1 ? '1P ○' : '2P ×'}${isWin(pos) ? ' ★' : ''}`,
             }
           }),
         },
@@ -401,6 +401,8 @@ const resultTitle = computed(() => {
 }
 .cell {
   position: relative;
+  width: var(--cell);
+  height: var(--cell);
   padding: 0;
   overflow: hidden;
   background: #fff;
@@ -551,6 +553,9 @@ const resultTitle = computed(() => {
   gap: 8px;
 }
 .bone {
+  /* 寬高都寫死成正方形，不靠 aspect-ratio（iPhone Safari 對 <button> 的 aspect-ratio／百分比高度算法不同，圖會被壓扁） */
+  width: var(--bone);
+  height: var(--bone);
   aspect-ratio: 1;
   padding: 6%;
   background: var(--film);
@@ -560,6 +565,7 @@ const resultTitle = computed(() => {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
   filter: brightness(0) invert(1) drop-shadow(0 0 2px var(--c-cyan));
 }
 /* 選了字之後，X 光片框亮起來：提示「現在選這裡」 */

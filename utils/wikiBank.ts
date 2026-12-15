@@ -24,6 +24,8 @@ export const WIKI_POOLS = parse(raw as string)
 
 /** 最短要幾步以上的組合不出（使用者定：4 步以上不要出現） */
 export const WIKI_MAX_SHORTEST = 3
+/** 太簡單的不出：起點頁面上直接就有終點連結（1 步）的組合（2026-12-15 使用者定：只留 2、3 步） */
+export const WIKI_MIN_SHORTEST = 2
 
 const DIST = dist as {
   canon: Record<string, string>
@@ -48,7 +50,7 @@ export function wikiPairs(): WikiPair[] {
   for (const start of WIKI_POOLS.start) {
     for (const end of WIKI_POOLS.end) {
       const d = DIST.pairs[start]?.[end]
-      if (d === undefined || d < 1 || d > WIKI_MAX_SHORTEST) continue
+      if (d === undefined || d < WIKI_MIN_SHORTEST || d > WIKI_MAX_SHORTEST) continue
       if (DIST.exclude?.[start]?.[end]) continue
       list.push({ start, end, startTitle: DIST.canon[start] ?? start, endTitle: DIST.canon[end] ?? end, shortest: d })
     }

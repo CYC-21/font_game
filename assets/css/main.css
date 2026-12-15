@@ -53,6 +53,14 @@
  * - 長段落（文字風景的維基內文）用 pretty：只調最後幾行，不會整段變窄；不支援 pretty 的瀏覽器照一般換行。
  * - 成績圖（canvas）另外在 utils/shareCard.ts 的 wrap() 處理。
  */
+/*
+ * 圖片一律保持原比例（2026-12-14）：字的造型就是題目，圖片框和圖片比例不同時（例如 Safari 對按鈕裡的圖片算高度的方式不一樣），
+ * 寧可留白也不能把字壓扁或拉長。需要填滿的地方（字力測驗牌面）各自用 object-fit: cover（等比裁切，也不變形）。
+ */
+img {
+  object-fit: contain;
+}
+
 html {
   text-wrap: balance;
 }

@@ -64,6 +64,44 @@ const TONE: Record<ShareTone, string> = { p1: C.yellow, p2: C.cyan, good: C.teal
 const FAMILY = '"Cubic 11", "PingFang TC", "Noto Sans TC", system-ui, sans-serif'
 const font = (size: number, weight = 400) => `${weight} ${size}px ${FAMILY}`
 
+/**
+ * 點陣字（俐方體11號）沒有的符號 → 換成它有的（2026-12-14）。
+ * 沒換的話手機會改用系統字，↩ ▶ 這類還會變成彩色 emoji，和點陣風格不搭。
+ * 俐方體有：→ ← ↓ × ○ ● ★ … ⋯ ・ ■ ▲ ▼；沒有：↩ ✕ ✗ ✓ ▶ ◀ 等。新增符號時記得在瀏覽器確認俐方體有沒有。
+ */
+const PIXEL_SAFE: Record<string, string> = {
+  '↩': '←',
+  '↪': '→',
+  '✕': '×',
+  '✖': '×',
+  '✗': '×',
+  '✘': '×',
+  '❌': '×',
+  '✓': '○',
+  '✔': '○',
+  '▶': '→',
+  '◀': '←',
+  '⭐': '★',
+  '☆': '★',
+}
+const pixelSafe = (t: string) => t.replace(/\uFE0F/g, '').replace(/./gu, (ch) => PIXEL_SAFE[ch] ?? ch)
+function pixelSafeData(d: ShareCardData): ShareCardData {
+  const f = (t?: string) => (t === undefined ? t : pixelSafe(t))
+  return {
+    ...d,
+    game: pixelSafe(d.game),
+    title: pixelSafe(d.title),
+    big: f(d.big),
+    bigUnit: f(d.bigUnit),
+    lines: d.lines?.map(pixelSafe),
+    sections: d.sections?.map((s) => ({
+      ...s,
+      heading: pixelSafe(s.heading),
+      items: s.items.map((i) => ({ ...i, text: f(i.text), tag: f(i.tag) })),
+    })),
+  }
+}
+
 const imgCache = new Map<string, Promise<HTMLImageElement | null>>()
 function loadImg(src: string): Promise<HTMLImageElement | null> {
   if (!src) return Promise.resolve(null)
@@ -196,7 +234,8 @@ function chip(ctx: CanvasRenderingContext2D, text: string, right: number, cy: nu
   return w
 }
 
-export async function renderShareCard(d: ShareCardData, baseURL = '/'): Promise<Blob> {
+export async function renderShareCard(raw: ShareCardData, baseURL = '/'): Promise<Blob> {
+  const d = pixelSafeData(raw)
   await Promise.all([document.fonts.load(font(40, 400)), document.fonts.load(font(40, 900))]).catch(() => undefined)
   const urls = (d.sections ?? []).flatMap((s) => s.items.flatMap((i) => i.imgs))
   const imgs = new Map<string, HTMLImageElement | null>()

@@ -243,7 +243,7 @@ function init() {
  *    - web：Web Audio 直接播合成好的聲音（Chrome 等，幾乎沒有延遲）。
  *    - html（相容模式）：使用者的 Safari 上 Web Audio 沒聲音、一般 <audio> 可以，
  *      所以轉成 WAV 用 <audio> 播。每個音效有自己預先載好的播放器，按下就播，不用臨時換檔（減少延遲）。
- *    Safari 預設用相容模式；可以在 /sound 切換（每台電腦各自記住）。
+ *    Safari 預設用相容模式（通用版拿掉了 /sound 測試頁，不能手動切換；之前在活動版切過的設定仍會沿用）。
  */
 export type SfxTier = 'ui' | 'hit' | 'event'
 /**
@@ -265,12 +265,6 @@ function loadAudioMode(): AudioMode {
   if (v === 'web' || v === 'html') return v
   return isSafari() ? 'html' : 'web'
 }
-/** /sound 頁用：切換播放方式（重新整理後生效） */
-export function setAudioMode(m: AudioMode | null) {
-  if (m) localStorage.setItem(MODE_KEY, m)
-  else localStorage.removeItem(MODE_KEY)
-}
-
 function ctx(): AudioContext | null {
   if (state.muted || state.audioMode === 'html') return null
   try {
@@ -852,26 +846,6 @@ function toggleMute(v?: boolean) {
   localStorage.setItem(SOUND_KEY, state.muted ? '0' : '1')
   bgmSetMuted(state.muted)
   if (!state.muted) sfx('unlock')
-}
-
-/** 音效診斷頁（/sound）用：目前全站 AudioContext 的狀態 */
-export function audioInfo() {
-  init()
-  const a = audio
-  if (state.audioMode === 'html' || !a) {
-    return { mode: state.audioMode, state: state.audioMode === 'html' ? (state.audioReady ? 'html 已解鎖' : 'html 還沒解鎖') : '沒有建立', sampleRate: RATE, currentTime: null as number | null, baseLatency: null }
-  }
-  return { mode: state.audioMode, state: a.state as string, sampleRate: a.sampleRate, currentTime: a.currentTime as number | null, baseLatency: a.baseLatency ?? null }
-}
-
-/** 檢查用：每個音效合成後的實際音量（dBFS，最響 0.05 秒）。在 console 呼叫 */
-export async function _sfxLevels() {
-  const out: Record<string, number> = {}
-  for (const n of ALL_SFX) {
-    const c = await render(`sfx:${n}:1`, () => synth(n, 1), SFX_TIER[n])
-    if (c) out[`${SFX_TIER[n]} ${n}`] = Math.round(20 * Math.log10(loudness(c.buf.getChannelData(0))) * 10) / 10
-  }
-  return out
 }
 
 /** <GameFx> 用 */

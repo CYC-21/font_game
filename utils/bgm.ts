@@ -77,7 +77,7 @@ export const BGM_TRACKS: Record<BgmId, BgmTrack> = {
  */
 export const BGM_TARGET_RMS = 0.05
 
-/** 每台電腦的音樂大小（/sound 可調），乘在上面的標準音量上 */
+/** 每台電腦的音樂大小（活動版的 /sound 可調；通用版沒有調整頁，沿用這台裝置之前的設定，預設 1），乘在上面的標準音量上 */
 const LEVEL_KEY = 'arcade.bgmLevel'
 export const BGM_LEVELS = [
   { v: 0, label: '關' },
@@ -232,16 +232,6 @@ export function bgmSetMuted(m: boolean) {
   if (typeof window === 'undefined') return
   if (m) stop(200)
   else if (bgmState.id) start()
-}
-
-export function setBgmLevel(v: number) {
-  init()
-  bgmState.level = v
-  localStorage.setItem(LEVEL_KEY, String(v))
-  if (!bgmState.id) return
-  if (v === 0) stop(200)
-  else if (el && !el.paused && el.dataset.kind === 'music') fadeTo(bgmVolume(bgmState.id), 200)
-  else start()
 }
 
 /** 遊戲頁用：這個畫面播哪首 */

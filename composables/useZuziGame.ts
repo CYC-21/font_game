@@ -20,7 +20,7 @@ import {
 } from '~/utils/zuziEngine'
 import { loadJfText } from '~/composables/useJfFonts'
 import { pickWord } from '~/utils/zuziBank'
-import { zuziPoints, zuziWeight } from '~/utils/scoring'
+import { zuziAccPoints, zuziPieceSpeed, zuziPoints, zuziQuality, zuziSpeedPoints, zuziWeight } from '~/utils/scoring'
 
 /**
  * 工人智慧：一個字一關，每個字切成約 5 塊依序落下。
@@ -82,6 +82,8 @@ export interface ZuziSlot {
 export interface ZuziCharResult {
   ch: string
   pct: number
+  /** 這個字平均省下的時間比例（0～1，還沒乘吻合程度） */
+  speed: number
   weight: number
   placed: string
   original: string
@@ -95,6 +97,10 @@ export interface ZuziLane {
   finished: boolean
   results: ZuziCharResult[]
   accuracy: number
+  /** 時間加分的比例（0～1，已乘吻合程度、加權平均） */
+  speed: number
+  accPoints: number
+  speedPoints: number
   points: number
   grade: { mark: string; line: string } | null
 }
@@ -131,6 +137,10 @@ interface LaneRt {
   dropHeld: boolean
   /** 連續停得好（YBSG／完美）的次數 */
   combo: number
+  /** 目前這塊實際落了幾秒（時間加分用；加速時照真實時間算） */
+  fallReal: number
+  /** 每個字、每一塊省下的時間比例（0～1） */
+  speeds: number[][]
   canvas: HTMLCanvasElement | null
   ctx: CanvasRenderingContext2D | null
 }
@@ -190,6 +200,8 @@ export function useZuziGame() {
       nextRepeat: 0,
       dropHeld: false,
       combo: 0,
+      fallReal: 0,
+      speeds: [],
       canvas: null,
       ctx: null,
     }
@@ -220,6 +232,9 @@ export function useZuziGame() {
       finished: false,
       results: [],
       accuracy: 0,
+      speed: 0,
+      accPoints: 0,
+      speedPoints: 0,
       points: 0,
       grade: null,
     }))
@@ -325,6 +340,7 @@ export function useZuziGame() {
     piece.spawnY = startY
     piece.vy = (piece.targetY - startY) / travel
     piece.age = 0
+    rts[li]!.fallReal = 0
     const steps = spawnPlan[lane.charIndex]?.[char.pi] ?? SPAWN_STEPS[0]
     piece.x = clampX(piece, piece.targetX + steps * STEP)
     piece.y = startY
@@ -437,12 +453,18 @@ export function useZuziGame() {
     const piece = char.pieces[char.pi]
     if (!piece || piece.phase !== 'fall') return
     piece.phase = 'locked'
+    // 時間加分：跟不加速相比省了多少（掉到底自動停的不算）
+    const travel = lane.slots[lane.charIndex]!.travel
+    const quick = auto ? 0 : zuziPieceSpeed(rt.fallReal, travel, SOFT_DROP)
+    ;(rt.speeds[lane.charIndex] ??= []).push(quick)
     const label = popFor(piece.x - piece.targetX, piece.y - piece.targetY, auto)
     piece.label = label
     const color = label === '完美' ? '#46f2ff' : label === '歪了' || label === '太慢了' ? '#ff6a13' : '#ffe81a'
     pushPop(rt, label, piece.x + piece.w / 2, piece.y + piece.h / 2, color)
     const cx = piece.x + piece.w / 2
     const cy = piece.y + piece.h / 2
+    // 又快又準：小小提示有時間加分
+    if (quick >= 0.6 && label !== '歪了' && label !== '太慢了') pushPop(rt, '快！', cx, cy - 40, '#2fd3a6', 0.7)
     if (label === 'YBSG' || label === '完美') {
       burst(rt, cx, cy)
       rt.combo += 1
@@ -517,15 +539,21 @@ export function useZuziGame() {
     rt.dropHeld = false
     let wsum = 0
     let acc = 0
+    let spd = 0
     lane.results = rt.chars.map((c, i) => {
       c.result ??= scoreChar(c)
       const pct = c.result.iou * 100
       const w = lane.slots[i]!.weight
+      const list = rt.speeds[i] ?? []
+      // 沒放完的塊（理論上不會）當作沒加速
+      const speed = list.length ? list.reduce((a, b) => a + b, 0) / Math.max(list.length, c.pieces.length) : 0
       wsum += w
       acc += w * pct
-      return { ch: c.ch, pct: Math.round(pct), weight: w, placed: renderPlaced(c, 220), original: renderOriginal(c, 220) }
+      spd += w * speed * zuziQuality(pct)
+      return { ch: c.ch, pct: Math.round(pct), speed, weight: w, placed: renderPlaced(c, 220), original: renderOriginal(c, 220) }
     })
     lane.accuracy = wsum ? acc / wsum : 0
+    lane.speed = wsum ? spd / wsum : 0
     lane.grade = gradeInfo(lane.accuracy)
     if (lanes.value.every((l) => l.finished)) finish()
   }
@@ -534,7 +562,11 @@ export function useZuziGame() {
     phase.value = 'over'
     endedAt.value = Date.now()
     const list = lanes.value
-    for (const lane of list) lane.points = zuziPoints(lane.accuracy)
+    for (const lane of list) {
+      lane.accPoints = zuziAccPoints(lane.accuracy)
+      lane.speedPoints = zuziSpeedPoints(lane.speed)
+      lane.points = zuziPoints(lane.accuracy, lane.speed)
+    }
     // 結束特效（共用）
     const l = list[0]!
     if (l.grade?.mark === 'YBSG') fx.ybsg(null, '神乎其技')
@@ -592,6 +624,7 @@ export function useZuziGame() {
     }
     if (piece.phase === 'fall') {
       piece.age += rt.dropHeld ? dt * SOFT_DROP : dt
+      rt.fallReal += dt
       piece.y = piece.spawnY + piece.vy * piece.age
       if (rt.moveDir) {
         rt.moveHeld += dt

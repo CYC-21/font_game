@@ -1,21 +1,40 @@
 <script setup lang="ts">
 import { getGame } from '~/utils/games'
 import { useBgm } from '~/utils/bgm'
-import { WIKI } from '~/utils/scoring'
-import { WIKI_MAX_SHORTEST, WIKI_MIN_SHORTEST, WIKI_POOLS, wikiPairs } from '~/utils/wikiBank'
+import { getWikiLevel, WIKI_LEVELS, wikiBase, wikiMaxPoints, type WikiLevelId } from '~/utils/scoring'
+import { WIKI_PAIR_COUNT } from '~/utils/wikiBank'
 
 // 背景音樂（循環播放；credit 顯示在畫面底部，見 utils/bgm.ts）
 useBgm('wiki')
 
 const game = getGame('wiki')!
-const g = useWikiGame()
+
+/* ───────── 難度（選擇記在這台裝置；沒有題目的難度不顯示） ───────── */
+const LEVEL_KEY = 'arcade.wiki.level'
+const levels = WIKI_LEVELS.filter((l) => WIKI_PAIR_COUNT[l.id])
+const level = ref<WikiLevelId>('easy')
+const rule = computed(() => getWikiLevel(level.value))
+onMounted(() => {
+  const saved = WIKI_LEVELS.find((l) => l.id === localStorage.getItem(LEVEL_KEY))
+  if (saved && WIKI_PAIR_COUNT[saved.id]) level.value = saved.id
+})
+function setLevel(id: WikiLevelId) {
+  if (!WIKI_PAIR_COUNT[id]) return
+  level.value = id
+  try {
+    localStorage.setItem(LEVEL_KEY, id)
+  } catch {
+    /* 無痕模式存不了就算了 */
+  }
+}
+
+const g = useWikiGame(level)
 const { phase, pair, intro, page, loading, loadError, countdown, path, steps, timeLeft, completed, gaveUp, points, canBack, hintTargets } = g
 
-const pairCount = wikiPairs().length
-const limitMin = WIKI.limitSec / 60
+const limitMin = computed(() => rule.value.limitSec / 60)
 
-/* ───────── 這台裝置的最佳紀錄 ───────── */
-const { best, submit } = useBest('wiki')
+/* ───────── 這台裝置的最佳紀錄（每個難度一筆；入門級沿用分級以前的紀錄） ───────── */
+const { best, submit } = useBest('wiki', () => (level.value === 'easy' ? undefined : level.value))
 const hiLabel = computed(() => (best.value ? `${best.value.value}` : '----'))
 const newRecord = ref(false)
 
@@ -245,13 +264,20 @@ const clock = computed(() => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 })
 const urgent = computed(() => phase.value === 'play' && timeLeft.value <= 30)
-const usedSec = computed(() => Math.round((WIKI.limitSec - timeLeft.value) * 10) / 10)
+const usedSec = computed(() => Math.round((rule.value.limitSec - timeLeft.value) * 10) / 10)
 const extra = computed(() => Math.max(0, steps.value - (pair.value?.shortest ?? 0)))
 const resultTitle = computed(() => (completed.value ? 'GOAL!' : gaveUp.value ? 'GIVE UP' : 'TIME UP!'))
 /** 路線列太長時只顯示最後幾步 */
 const PATH_SHOW = 7
 const pathTail = computed(() => path.value.slice(-PATH_SHOW))
 const pathHidden = computed(() => Math.max(0, path.value.length - PATH_SHOW))
+
+/** 過關分：入門級固定，其他依最短步數 */
+const baseText = computed(() => {
+  const lo = wikiBase(rule.value.min)
+  const hi = wikiBase(rule.value.max)
+  return lo === hi ? `${lo}` : `${lo}～${hi}（最短步數越多越高）`
+})
 
 /* ───────── 成績圖（utils/shareCard.ts） ───────── */
 const shareImg = useShareImage()
@@ -278,7 +304,7 @@ function shareResult() {
     const route = path.value.map((s, k) => ({ imgs: [], text: k ? `${s.back ? '↩' : '→'} ${s.display}` : s.display }))
     if (!completed.value) route.push({ imgs: [], text: `⋯ ${p.end}` })
     return {
-      game: game.title,
+      game: `${game.title}・${rule.value.name}`,
       title: resultTitle.value,
       big: completed.value ? String(points.value) : undefined,
       bigUnit: '分',
@@ -297,19 +323,34 @@ function shareResult() {
 <template>
   <main v-if="!playing" class="flex min-h-[100dvh] flex-col items-center justify-center gap-6 p-6">
     <HiScoreBanner :label="hiLabel" :note="best?.note" />
-    <ModeSelect :title="game.title" :subtitle="game.subtitle" :duel="false" @start="begin" />
+    <ModeSelect :title="game.title" :subtitle="game.subtitle" :duel="false" @start="begin">
+      <div class="levels" role="radiogroup" aria-label="難度">
+        <button
+          v-for="l in levels"
+          :key="l.id"
+          type="button"
+          role="radio"
+          class="lv"
+          :class="{ on: level === l.id }"
+          :aria-checked="level === l.id"
+          @click="setLevel(l.id)"
+        >
+          {{ l.name }}
+        </button>
+      </div>
+    </ModeSelect>
     <details class="rules px-panel">
       <summary class="px-kicker cursor-pointer">遊戲規則</summary>
       <ul class="mt-3 grid gap-1 text-sm text-[var(--c-dim)]">
-        <li>・每局隨機抽一個起點、一個終點（起點 {{ WIKI_POOLS.start.length }} 個 × 終點 {{ WIKI_POOLS.end.length }} 個，共 {{ pairCount }} 組）。</li>
+        <li>・每局隨機抽一組起點和終點，{{ rule.name }}共 {{ WIKI_PAIR_COUNT[level] }} 組。</li>
         <li>・從起點的維基百科條目出發，<b class="text-[var(--c-white)]">只能點內文裡的連結</b>，走到終點條目就過關。</li>
-        <li>・限時 {{ limitMin }} 分鐘；等頁面載入的時間不算。<b class="text-[var(--c-white)]">需要網路</b>（條目即時從中文維基百科抓）。</li>
+        <li>・{{ rule.name }}限時 {{ limitMin }} 分鐘；等頁面載入的時間不算。<b class="text-[var(--c-white)]">需要網路</b>（條目即時從中文維基百科抓）。</li>
         <li>・每點一次連結算一步，按「上一頁」也算一步。</li>
-        <li>・每組都事先算過，最短 {{ WIKI_MIN_SHORTEST }}～{{ WIKI_MAX_SHORTEST }} 步一定走得到。</li>
+        <li>・每組都事先算過，一定走得到終點。</li>
         <li>・走到「有通往終點連結」的頁面時，上方會出現提示，那個連結也會發光。</li>
         <li>・「找連結」可以搜尋這一頁的連結（手機要先按標題旁的放大鏡），用 ▲ ▼ 切換；點目錄只會捲動，不算步數。</li>
         <li class="kb-only">・鍵盤：Ctrl／⌘＋F 跳到找連結，Enter 下一個、Ctrl／⌘＋Enter 直接點。</li>
-        <li>・積分：過關 {{ WIKI.completeBase }}＋越快越多（最多 {{ WIKI.timeBonus }}，{{ WIKI.timeFullSec }} 秒以上沒有）＋越接近最短路線越多（最多 {{ WIKI.stepBonus }}），會記成這台裝置的最佳紀錄；沒走到不記分。</li>
+        <li>・{{ rule.name }}積分：過關 {{ baseText }}＋越快越多（最多 {{ rule.timeBonus }}，{{ rule.timeFullSec }} 秒以上沒有）＋越接近最短路線越多（最多 {{ rule.stepBonus }}，多 {{ rule.extraWorst }} 步以上沒有），滿分 {{ wikiMaxPoints(rule) }}。每個難度各記一筆最佳紀錄；沒走到不記分。</li>
         <li class="mt-2 text-xs">・條目內容來自中文維基百科，依 CC BY-SA 4.0 授權使用。</li>
       </ul>
     </details>
@@ -425,7 +466,7 @@ function shareResult() {
         <p class="px-kicker mt-2">走到</p>
         <p class="big-to">{{ pair.end }}</p>
         <p v-if="intro" class="mt-3 text-sm text-[var(--c-dim)]">{{ intro }}</p>
-        <p class="mt-4 text-[var(--c-white)]">最短 {{ pair.shortest }} 步就到得了，限時 {{ limitMin }} 分鐘</p>
+        <p class="mt-4 text-[var(--c-white)]">{{ rule.name }}・最短 {{ pair.shortest }} 步就到得了，限時 {{ limitMin }} 分鐘</p>
         <p v-if="loadError" class="mt-4 text-[var(--c-red)]">{{ loadError }}</p>
         <div v-if="loadError" class="mt-3 flex justify-center gap-3">
           <button class="px-btn" data-nav-default @click="g.prepare()">重試</button>
@@ -486,6 +527,25 @@ function shareResult() {
 .rules {
   width: min(560px, 100%);
   padding: 1rem 1.25rem;
+}
+.levels {
+  margin-top: 1.25rem;
+  display: grid;
+  /* 有題目的難度幾個就分幾欄 */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.5rem;
+}
+.lv {
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  border: 3px solid var(--c-blue);
+  color: var(--c-white);
+  line-height: 1.4;
+}
+.lv.on {
+  border-color: var(--c-yellow);
+  color: var(--c-yellow);
 }
 .hi-k {
   color: var(--c-orange);

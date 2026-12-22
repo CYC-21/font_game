@@ -306,6 +306,13 @@ svg {
 @media (hover: hover) and (pointer: fine) {
   .touch-only { display: none !important; }
 }
+/* 整頁禁止長按選取：需要一直按住按鈕的遊戲，在該頁用 useHead 掛在 body（工人智慧） */
+.no-select,
+.no-select * {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 /* 手機：點兩下不放大、不出現藍色點擊框 */
 button, a, [data-nav] {
   touch-action: manipulation;

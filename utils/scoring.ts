@@ -3,6 +3,7 @@
  *
  * 通用版：每個遊戲各自記「這台裝置的最佳紀錄」，只記單人；雙人只分勝負、不記紀錄。
  * - 字力測驗、工人智慧：0–1000 分，越高越好。
+ * - 文字風景：分數越高越好；三個難度各記一筆，滿分依難度是 1000／1500／2000。
  * - 字體 X 光：完成秒數（答錯加秒），越少越好。
  */
 
@@ -92,25 +93,63 @@ export const BINGO = {
 
 /* ───────── 文字風景（單人） ───────── */
 /**
- * 過關 completeBase＋越快越多（timeFullSec 秒以上沒有）＋越接近最短路線越多；
- * 沒走到（時間到或投降）不記成最佳紀錄。
+ * 難度分級（2026-12-17 使用者定）：看「起點到終點最少要幾步」。
+ * 入門級 2～3 步、困難級 4～6 步、挑戰級 7～10 步；1 步太簡單、超過 10 步太難，都不出題。
+ * 沒有題目的難度不顯示在選單上；選單和規則也不寫各級的步數範圍（2026-12-18 使用者定）。
+ *
+ * 總分＝過關分＋時間加分＋步數加分；沒走到（時間到或投降）不記分。
+ * - 過關分：入門級固定 300；最短步數從第 4 步起每多一步 +100（4 步 400、6 步 600、10 步 1000）。
+ * - 時間加分：越快越多，花 timeFullSec 秒以上歸零（比時間上限短，才拉得開快慢）。
+ * - 步數加分：越接近最短路線越多，比最短多 extraWorst 步以上歸零。
+ * 滿分：入門級 1000、困難級 1500、挑戰級 2000。入門級的算法跟分級以前完全一樣，舊紀錄可以直接比。
  */
-export const WIKI = {
-  /** 時間上限 3 分鐘（2026-12-05 定案） */
-  limitSec: 180,
-  completeBase: 300,
-  timeBonus: 350,
-  /** 花 timeFullSec 秒以上，時間加分歸零（比上限短，才拉得開快慢） */
-  timeFullSec: 90,
-  stepBonus: 350,
-  /** 比最短路線多 extraWorst 步以上，步數加分歸零 */
-  extraWorst: 6,
+export type WikiLevelId = 'easy' | 'hard' | 'expert'
+
+export interface WikiLevel {
+  id: WikiLevelId
+  name: string
+  /** 最短步數的範圍（含頭尾） */
+  min: number
+  max: number
+  /** 時間上限 */
+  limitSec: number
+  timeBonus: number
+  timeFullSec: number
+  stepBonus: number
+  extraWorst: number
+}
+
+export const WIKI_LEVELS: WikiLevel[] = [
+  // 1 步（起點頁面就有終點連結）太簡單，不出題；3 分鐘是 2026-12-05 定案
+  { id: 'easy', name: '入門級', min: 2, max: 3, limitSec: 180, timeBonus: 350, timeFullSec: 90, stepBonus: 350, extraWorst: 6 },
+  { id: 'hard', name: '困難級', min: 4, max: 6, limitSec: 300, timeBonus: 450, timeFullSec: 180, stepBonus: 450, extraWorst: 10 },
+  { id: 'expert', name: '挑戰級', min: 7, max: 10, limitSec: 480, timeBonus: 500, timeFullSec: 300, stepBonus: 500, extraWorst: 15 },
+]
+
+export function getWikiLevel(id: WikiLevelId): WikiLevel {
+  return WIKI_LEVELS.find((l) => l.id === id)!
+}
+
+/** 最短步數屬於哪一級；不出題的（1 步、超過 10 步）回傳 null */
+export function wikiLevelOf(shortest: number): WikiLevel | null {
+  return WIKI_LEVELS.find((l) => shortest >= l.min && shortest <= l.max) ?? null
+}
+
+/** 過關分 */
+export function wikiBase(shortest: number): number {
+  return 300 + 100 * Math.max(0, shortest - 3)
+}
+
+/** 這一級最高能拿幾分 */
+export function wikiMaxPoints(l: WikiLevel): number {
+  return wikiBase(l.max) + l.timeBonus + l.stepBonus
 }
 
 export function wikiPoints(o: { completed: boolean; seconds: number; steps: number; shortest: number }): number {
-  if (!o.completed) return 0
-  const timeRatio = clamp01(1 - o.seconds / WIKI.timeFullSec)
+  const l = wikiLevelOf(o.shortest)
+  if (!o.completed || !l) return 0
+  const timeRatio = clamp01(1 - o.seconds / l.timeFullSec)
   const extra = Math.max(0, o.steps - o.shortest)
-  const stepRatio = clamp01(1 - extra / WIKI.extraWorst)
-  return finalize(WIKI.completeBase + WIKI.timeBonus * timeRatio + WIKI.stepBonus * stepRatio)
+  const stepRatio = clamp01(1 - extra / l.extraWorst)
+  return Math.round(wikiBase(o.shortest) + l.timeBonus * timeRatio + l.stepBonus * stepRatio)
 }

@@ -43,7 +43,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'wiki',
     title: '文字風景',
-    subtitle: '3 分鐘內，只點連結從起點走到終點',
+    subtitle: '限時內，只點連結從起點走到終點',
     path: '/play/wiki',
     tags: ['單人', '需要網路'],
     duel: false,

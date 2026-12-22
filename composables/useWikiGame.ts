@@ -1,9 +1,9 @@
-import { WIKI, wikiPoints } from '~/utils/scoring'
+import { getWikiLevel, wikiPoints, type WikiLevelId } from '~/utils/scoring'
 import { fetchGoalInfo, fetchWikiIntro, fetchWikiPage, resolveTitles, type GoalInfo, type WikiPage } from '~/utils/wikiApi'
 import { pickWikiPair, type WikiPair } from '~/utils/wikiBank'
 
 /**
- * 文字風景：3 分鐘內只點條目連結，從起點走到終點。
+ * 文字風景：限時內只點條目連結，從起點走到終點。時間上限、題目範圍依難度（utils/scoring.ts 的 WIKI_LEVELS）。
  * - 每點一次連結、每按一次「上一頁」都算一步。
  * - 等維基頁面載入的時間不算進計時（網路慢不扣玩家的時間）。
  * - 通用版：沒有後端，成績只記成這台裝置的最佳紀錄（頁面那邊處理）。
@@ -21,7 +21,8 @@ export interface WikiStep {
 /** 開場倒數秒數 */
 export const WIKI_COUNTDOWN = 3
 
-export function useWikiGame() {
+export function useWikiGame(level: Ref<WikiLevelId>) {
+  const rule = computed(() => getWikiLevel(level.value))
   const phase = ref<WikiPhase>('idle')
   const pair = ref<WikiPair | null>(null)
   const intro = ref('')
@@ -54,7 +55,7 @@ export function useWikiGame() {
   /** 每頁算過的提示結果（上一頁回來不用重算） */
   const hintCache = new Map<string, string[]>()
 
-  const timeLeft = computed(() => Math.max(0, WIKI.limitSec - elapsed.value))
+  const timeLeft = computed(() => Math.max(0, rule.value.limitSec - elapsed.value))
   const canBack = computed(() => phase.value === 'play' && !loading.value && stack.length > 1)
 
   /* ───────── 音效・特效（共用） ───────── */
@@ -166,7 +167,7 @@ export function useWikiGame() {
   /* ───────── 流程 ───────── */
   async function start() {
     stop()
-    pair.value = pickWikiPair()
+    pair.value = pickWikiPair(level.value)
     intro.value = ''
     page.value = null
     path.value = []
@@ -237,10 +238,10 @@ export function useWikiGame() {
       const dt = (now - lastTick) / 1000
       lastTick = now
       if (phase.value !== 'play') return
-      if (!loading.value) elapsed.value = Math.min(WIKI.limitSec, elapsed.value + dt)
-      if (elapsed.value >= WIKI.limitSec) return finish(false)
+      if (!loading.value) elapsed.value = Math.min(rule.value.limitSec, elapsed.value + dt)
+      if (elapsed.value >= rule.value.limitSec) return finish(false)
       // 剩 30 秒提醒、最後 10 秒每秒嗶一聲
-      const left = Math.ceil(WIKI.limitSec - elapsed.value)
+      const left = Math.ceil(rule.value.limitSec - elapsed.value)
       if (left !== warnedSec && (left === 30 || left <= 10)) {
         warnedSec = left
         fx.sfx('warn')

@@ -9,6 +9,10 @@ import { BOARD_H, BOARD_W, ZUZI_TRAVEL_FIRST } from '~/composables/useZuziGame'
 // 背景音樂（循環播放；credit 顯示在畫面底部，見 utils/bgm.ts）
 useBgm('zuzi')
 
+// 整頁禁止選取：手指沒按準方向鍵、按在旁邊時，長按會變成選取文字（.no-select 在 assets/css/main.css）
+// 掛在 body：iOS 長按空白處會去選附近的字，只擋按鈕區或遊戲區不夠
+useHead({ bodyAttrs: { class: 'no-select' } })
+
 const game = getGame('zuzi')!
 const g = useZuziGame()
 const { phase, lanes, loadError, banner } = g
@@ -330,6 +334,8 @@ function lockNow() {
 .slot img {
   width: 86%;
   height: 86%;
+  /* 長按不跳出圖片選單 */
+  pointer-events: none;
 }
 .slot small {
   position: absolute;

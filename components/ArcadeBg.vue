@@ -33,7 +33,7 @@ const sparkles = Array.from({ length: 6 }, () => ({
       :style="{ left: s.left, top: s.top, transform: `scale(${s.scale})`, animationDelay: s.delay }"
     />
     <div class="horizon">
-      <div class="grid" />
+      <div class="floor"><div class="grid" /></div>
     </div>
   </div>
 </template>
@@ -88,28 +88,37 @@ const sparkles = Array.from({ length: 6 }, () => ({
   perspective: 260px;
   perspective-origin: 50% 0%;
   overflow: hidden;
+  /* 再亮會干擾疊在上面的小字 */
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
 }
 
-.grid {
+.floor {
   position: absolute;
   left: -60%;
   right: -60%;
   top: 0;
   height: 200%;
+  overflow: hidden;
   transform-origin: top center;
   transform: rotateX(62deg);
+}
+
+/* 比地板高一格，往下移一格就接回原位；只動 transform（交給顯示卡），不用每一格重畫，遊戲中不拖慢 */
+.grid {
+  position: absolute;
+  inset: -45px 0 0;
   background-image:
-    linear-gradient(to bottom, #1f3fbf 3px, transparent 3px),
-    linear-gradient(to right, #2fd3a6 3px, transparent 3px);
-  background-size: 90px 90px;
-  animation: grid-move 1.6s linear infinite;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
-  opacity: 0.6;
+    linear-gradient(to bottom, #3b5bff 2px, transparent 2px),
+    linear-gradient(to right, #2fd3a6 2px, transparent 2px);
+  background-size: 60px 45px;
+  animation: grid-move 1.2s linear infinite;
+  will-change: transform;
 }
 
 @keyframes grid-move {
-  to { background-position: 0 90px, 0 0; }
+  to { transform: translate3d(0, 45px, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

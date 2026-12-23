@@ -111,7 +111,7 @@ const resultTitle = computed(() => {
     <ModeSelect :title="game.title" :subtitle="game.subtitle" :duel="game.duel" @start="begin" />
     <details class="rules px-panel">
       <summary class="px-kicker cursor-pointer">遊戲規則</summary>
-      <ul class="mt-3 grid gap-1 text-sm text-[var(--c-dim)]">
+      <ul v-no-orphan class="mt-3 grid gap-1 text-sm text-[var(--c-dim)]">
         <li>・九宮格每一格都是同一個字的不同字體。點一格，再從「骨架 X 光片」裡找出它的骨架（字的中心線）。答對的格子會變成 X 光片，骨架發光。</li>
         <li>・單人挑戰：把九格全部找完，每答錯一次加 {{ BINGO.penaltySec }} 秒，時間越短越好，會記成這台裝置的最佳紀錄。</li>
         <li>・<b class="text-[var(--c-yellow)]">雙人對戰＝圈圈叉叉</b>：1P 是 ○、2P 是 ✕，同一台裝置輪流。答對就在那格畫上你的記號並換人，答錯不換人、繼續找；先讓自己的三格連成一線（橫、直、斜）的人獲勝，九格佔滿沒連線算平手。不記紀錄。</li>

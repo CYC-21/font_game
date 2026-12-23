@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BGM_TRACKS, bgmState } from '~/utils/bgm'
 
-// 有背景音樂的畫面（四個遊戲）底部置中顯示 credit
+// 有背景音樂的畫面（所有遊戲）底部置中顯示 credit
 const track = computed(() => (bgmState.id ? BGM_TRACKS[bgmState.id] : null))
 </script>
 

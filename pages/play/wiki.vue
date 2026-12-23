@@ -341,7 +341,7 @@ function shareResult() {
     </ModeSelect>
     <details class="rules px-panel">
       <summary class="px-kicker cursor-pointer">遊戲規則</summary>
-      <ul class="mt-3 grid gap-1 text-sm text-[var(--c-dim)]">
+      <ul v-no-orphan class="mt-3 grid gap-1 text-sm text-[var(--c-dim)]">
         <li>・每局隨機抽一組起點和終點，{{ rule.name }}共 {{ WIKI_PAIR_COUNT[level] }} 組。</li>
         <li>・從起點的維基百科條目出發，<b class="text-[var(--c-white)]">只能點內文裡的連結</b>，走到終點條目就過關。</li>
         <li>・{{ rule.name }}限時 {{ limitMin }} 分鐘；等頁面載入的時間不算。<b class="text-[var(--c-white)]">需要網路</b>（條目即時從中文維基百科抓）。</li>

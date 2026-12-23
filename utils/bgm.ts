@@ -1,7 +1,7 @@
 /**
  * 背景音樂（BGM）
  *
- * 2026-12-09 加入。四個遊戲各配一首（使用者指定，見 BGM/工人智慧.md）：
+ * 2026-12-09 加入。每個遊戲配一首（使用者指定，見 BGM/工人智慧.md；字體 X 光、通靈之王同一首）：
  * - 音樂檔原封不動（public/bgm/ 是原檔複製、只改檔名；sha1 與原檔相同），不剪、不轉檔、不改音量。
  * - 循環播放（<audio loop>）。
  * - 音量只在「播放時」調：每首的播放音量依實測響度換算，讓四首聽起來一樣大，
@@ -19,7 +19,7 @@ import matchMp3 from '~/assets/bgm/match.mp3?url'
 import bingoMp3 from '~/assets/bgm/bingo.mp3?url'
 import wikiMp3 from '~/assets/bgm/wiki.mp3?url'
 
-export type BgmId = 'zuzi' | 'match' | 'bingo' | 'wiki'
+export type BgmId = 'zuzi' | 'match' | 'bingo' | 'wiki' | 'fontking'
 
 export interface BgmTrack {
   src: string
@@ -34,6 +34,16 @@ export interface BgmTrack {
    * 平均響度一樣時聽起來比較小聲（低音在筆電／小喇叭出不太來），各加大 1.6 倍（約 +4 dB）。
    */
   boost?: number
+}
+
+/** 通靈之王（活動版就是這首）和字體 X 光共用，檔案只有一份 */
+const DIGESTIVE_BISCUIT: BgmTrack = {
+  src: bingoMp3,
+  artist: 'Kubbi',
+  title: 'Digestive biscuit',
+  credit: 'Music: Kubbi - Digestive biscuit',
+  rms: 0.4511, // -6.9 dBFS（四首裡最大聲，播放音量會調最小）
+  boost: 1.6,
 }
 
 export const BGM_TRACKS: Record<BgmId, BgmTrack> = {
@@ -53,15 +63,8 @@ export const BGM_TRACKS: Record<BgmId, BgmTrack> = {
     rms: 0.1936, // -14.3 dBFS
     boost: 1.6,
   },
-  // 九宮格（字體 X 光）：沿用活動版通靈之王的曲子
-  bingo: {
-    src: bingoMp3,
-    artist: 'Kubbi',
-    title: 'Digestive biscuit',
-    credit: 'Music: Kubbi - Digestive biscuit',
-    rms: 0.4511, // -6.9 dBFS（四首裡最大聲，播放音量會調最小）
-    boost: 1.6,
-  },
+  bingo: DIGESTIVE_BISCUIT,
+  fontking: DIGESTIVE_BISCUIT,
   wiki: {
     src: wikiMp3,
     artist: 'Joshua McLean',

@@ -809,7 +809,9 @@ function comboOf(key = 'p1') {
 
 /** 神操作：彩色抖動的 YBSG＋大爆炸 */
 /** opts.flash＝false：不閃全畫面黃光（通靈之王秒答很常見，2026-12-09 使用者反映閃得刺眼） */
-function ybsg(at?: FxAt, sub?: string, opts: { flash?: boolean } = {}) {
+/** opts.key：這一下也算進 hit() 的連擊數（通靈之王秒答；不另外跳 COMBO） */
+function ybsg(at?: FxAt, sub?: string, opts: { flash?: boolean; key?: string } = {}) {
+  if (opts.key) combos.set(opts.key, { n: comboOf(opts.key) + 1, at: Date.now() })
   const p = pointOf(at)
   pop('YBSG', p, { tone: 'perfect', size: 56 })
   if (sub) window.setTimeout(() => pop(sub, { x: p.x, y: p.y + 54 }, { tone: 'great', size: 24 }), 150)

@@ -9,7 +9,8 @@ Nuxt 3（SPA）＋ Tailwind，**沒有後端**，可以直接放到 GitHub Pages
 - 每個遊戲各自記「這台裝置的最佳紀錄」（瀏覽器 localStorage，`composables/useBest.ts`），只記單人；雙人只分勝負、不記紀錄。清除瀏覽資料、無痕模式、換裝置都會看不到。
 - 全部單機：雙人＝同一台裝置輪流。
 - 不支援手把（電腦仍可用鍵盤）；手機可玩。
-- 通靈之王、盲字在背這版先不放（程式在活動版）。
+- 盲字在背這版先不放（程式在活動版）。
+- 通靈之王（2026-12-23 加入，原作者陳建中同意放進公開版）：單人，需要網路（字型即時從 justfont 載入）。題庫、出題規則和活動版相同（`utils/fontkingBank.ts`）。計分（`utils/scoring.ts` 的 `FONTKING`）：每題答對 55＋速度最多 30＋連擊每題多 5、最多 20，再乘難度加權，滿分 900～1200，不封頂。和活動版不同的地方：畫面上的分數就是記錄的分數（活動版的 SCORE 和積分是兩套）；兩種模式、三種難度共用一筆最佳紀錄（分數已依難度加權）；字型連不上時請玩家重試，不用系統字體硬玩。作者感謝（`components/FontkingCredit.vue`，連到 https://kiantiong.com）放在選單和結算畫面，不要收進規則。成績圖會畫出每一題的句子（用題目的字體）、玩家的選擇和正解。
 - 文字風景（2026-12-14 加入）：單人，需要網路（條目即時從中文維基百科抓）；過關才記最佳紀錄，沒走到不記分。題庫在 `assets/wiki/題庫.md`，最短步數表 `assets/wiki/distances.json`（活動版的 17×14 組＋2026-12-15 新增起點 30、終點 16，現在 47×30 組，步數全部算完；2026-12-18 再新增終點 20 個，確定不了步數的 31 組不出題）。
 - 文字風景難度（2026-12-17 定）：看這一題最少要幾步，入門級 2～3 步、困難級 4～6 步、挑戰級 7～10 步；每級的限時、分數在 `utils/scoring.ts` 的 `WIKI_LEVELS`，最佳紀錄分開記。目前入門級 2144 組、困難級 143 組（都是 4 步）；挑戰級沒有題目，選單上不顯示（有題目就會自動出現）。選單和遊戲規則不顯示各級的步數範圍。全部組合的步數與示範路線見 `文字風景_最短路徑總表.md`。
 
@@ -21,6 +22,7 @@ Nuxt 3（SPA）＋ Tailwind，**沒有後端**，可以直接放到 GitHub Pages
 | 工人智慧 | `/play/zuzi` | 單人 | 分數（越高越好） |
 | 字體 X 光（九宮格） | `/play/bingo` | 單人／雙人圈圈叉叉（同裝置輪流） | 秒數（越少越好，答錯加秒） |
 | 文字風景 | `/play/wiki` | 單人（需要網路） | 分數（越高越好，沒走到不記） |
+| 通靈之王 | `/play/fontking` | 單人（需要網路） | 分數（越高越好） |
 
 規則與參數集中在 `utils/scoring.ts`；遊戲清單在 `utils/games.ts`。
 
@@ -32,10 +34,11 @@ Nuxt 3（SPA）＋ Tailwind，**沒有後端**，可以直接放到 GitHub Pages
 - 左下角「justfont」（`components/JfMark.vue`，點了另開分頁到官網）。
 - 右下角「聲音 開／關」（`components/SoundToggle.vue`），電腦旁邊還有「全螢幕」。
 - 遊戲畫面底部中間是背景音樂 credit。
+- 動態背景（`components/ArcadeBg.vue`：漸層、星空、往前移動的網格）墊在最底層（`z-index: -1`）。底色只能設在 `html`，`body` 不要設背景色，否則會把它整個蓋住。疊在網格上的小字要墊半透明底色。
 
 ## 孤行寡字
 
-全站預設 `text-wrap: balance`（`assets/css/main.css`），短字各行等長、不會最後一行只剩一兩個字；文字風景的維基長段落用 `pretty`。成績圖在 `utils/shareCard.ts` 的 `wrap()`／`wrapItems()` 另外處理（最後一行太短就從上一行借字；路線只在條目之間換行）。新增文字時不要用 `<br>` 硬斷，交給瀏覽器排。
+全站預設 `text-wrap: balance`（`assets/css/main.css`），短字各行等長、不會最後一行只剩一兩個字；文字風景的維基長段落用 `pretty`。遊戲規則（`.rules`）也用 `pretty`（`balance` 會讓長句提早斷行），清單加 `v-no-orphan`（`plugins/no-orphan.ts`）把每條最後 5 個字黏在一起。成績圖在 `utils/shareCard.ts` 的 `wrap()`／`wrapItems()` 另外處理（最後一行太短就從上一行借字；路線只在條目之間換行）。新增文字時不要用 `<br>` 硬斷，交給瀏覽器排。
 
 ## 手機
 
@@ -89,13 +92,13 @@ npm run dev
 1. 用 GitHub Desktop 把這個資料夾建成 repo 並 Publish（`node_modules`、`.nuxt`、`.output` 已在 `.gitignore`，不會上傳）。
 2. 第一次：GitHub 網頁 → repo → Settings → Pages → Source 選「GitHub Actions」。
 3. 之後確定是穩定版再 Push origin，約 2–3 分鐘網站更新，網址 `https://<帳號>.github.io/<repo 名稱>/`。進度看 Actions 分頁；打包失敗時網站維持上一版。
-4. 把 `<帳號>.github.io` 加進 justfont 後台的允許清單（工人智慧的網路字型）。
+4. 把 `<帳號>.github.io` 加進 justfont 後台的允許清單（通靈之王、工人智慧的網路字型）。
 
 想先存檔但不更新網站：在 GitHub Desktop 只 Commit、不 Push；或推到別的分支（只有 main 會部署）。
 
 ## 字型與音樂
 
-- 工人智慧用 justfont 網路字型（`utils/jfWebfont.ts`、`utils/zuziEngine.ts` 的 `ZUZI_WEBFONTS`）。正式網址要加進 justfont 後台的允許清單；連不上時改用專案內的粉圓。
+- 工人智慧、通靈之王用 justfont 網路字型（`utils/jfWebfont.ts`；字體清單在 `utils/zuziEngine.ts` 的 `ZUZI_WEBFONTS`、`utils/fontkingBank.ts`）。正式網址要加進 justfont 後台的允許清單；連不上時工人智慧改用專案內的粉圓，通靈之王會請玩家重試。
 
 ## 字型授權
 
@@ -109,5 +112,5 @@ OFL 規定：散布時要附上授權檔；不能單獨販售字型；若修改�
 - 背景音樂在 `assets/bgm/`（原檔複製、只改檔名），credit 顯示在遊戲畫面底部（`utils/bgm.ts`）：
   - 工人智慧：Eric Skiff - A Night Of Dizzy Spells
   - 字力測驗：Jeremy Blake - Powerup!
-  - 字體 X 光：Kubbi - Digestive biscuit（活動版通靈之王用的那首）
+  - 字體 X 光、通靈之王：Kubbi - Digestive biscuit（共用 `bingo.mp3`）
 - 音效沿用活動版；活動版的音效測試頁 `/sound`（連到管理後台）通用版已拿掉（2026-12-15）。**聲音預設關閉**（音效和背景音樂都是）：右下角「聲音」按鈕（手機也能按）或 M 鍵打開，選擇記在這台裝置（localStorage `arcade.sound`）。遊戲中也可以按右下角按鈕切換（M 鍵在遊戲中無效，避免誤按）。

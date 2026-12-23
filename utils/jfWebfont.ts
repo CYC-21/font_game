@@ -1,5 +1,5 @@
 /**
- * justfont 網路字型的授權設定（工人智慧用）。
+ * justfont 網路字型的授權設定（通靈之王、工人智慧用）。
  *
  * 2026-12-08 改用新版載入器（utils/jfLoader.ts，移植自 小聚 124/webfont/）：只需要專案編號。
  * justfont 會比對「目前網址（含 port）」：活動網址與本機測試網址 http://localhost:3124

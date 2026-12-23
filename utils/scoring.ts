@@ -3,6 +3,7 @@
  *
  * 通用版：每個遊戲各自記「這台裝置的最佳紀錄」，只記單人；雙人只分勝負、不記紀錄。
  * - 字力測驗、工人智慧：0–1000 分，越高越好。
+ * - 通靈之王：分數越高越好；各模式、難度共用一筆，滿分依難度是 900～1200。
  * - 文字風景：分數越高越好；三個難度各記一筆，滿分依難度是 1000／1500／2000。
  * - 字體 X 光：完成秒數（答錯加秒），越少越好。
  */
@@ -89,6 +90,61 @@ export function zuziPoints(accuracy: number, speed = 0): number {
 export const BINGO = {
   /** 每答錯一次加幾秒 */
   penaltySec: 5,
+}
+
+/* ───────── 通靈之王（單人） ───────── */
+/**
+ * 每題答對＝基本分＋速度加分（看剩餘時間）＋連擊加分，再乘上模式×難度的加權。
+ * - 連擊加分（2026-12-23 使用者要求連擊也要算分）：連續答對的第 2 題起每題多 comboStep，最多 comboMax；答錯或超時歸零。
+ * - 以「字型辨識・標準＝1」為基準（2026-12-08 使用者定），難度與字重模式往上加權，所以各模式、難度共用一筆最佳紀錄。
+ * - 10 題全對、每題都是瞬間答對：550＋300＋150＝1000，再乘加權（900～1200）。
+ *   活動版為了算總分封頂 1000；通用版沒有總分，不封頂，不然高難度最後幾題的速度、連擊會加不到分。
+ */
+export const FONTKING = {
+  perCorrect: 55,
+  /** 依剩餘時間比例，最多加這麼多 */
+  speedBonus: 30,
+  comboStep: 5,
+  comboMax: 20,
+  weight: {
+    mix: { easy: 0.9, normal: 1, master: 1.1 },
+    weight: { easy: 1, normal: 1.1, master: 1.2 },
+  } as Record<'mix' | 'weight', Record<'easy' | 'normal' | 'master', number>>,
+}
+
+export interface FontkingScore {
+  total: number
+  /** 三項都已乘上加權，加起來等於 total */
+  base: number
+  speed: number
+  combo: number
+}
+
+export function fontkingScore(o: {
+  mode: 'mix' | 'weight'
+  difficulty: 'easy' | 'normal' | 'master'
+  /** 依作答順序；timeLeftRatio 為作答當下剩餘時間比例 0–1 */
+  answers: { correct: boolean; timeLeftRatio: number }[]
+}): FontkingScore {
+  let base = 0
+  let speed = 0
+  let combo = 0
+  let streak = 0
+  for (const a of o.answers) {
+    if (!a.correct) {
+      streak = 0
+      continue
+    }
+    base += FONTKING.perCorrect
+    speed += FONTKING.speedBonus * clamp01(a.timeLeftRatio)
+    combo += Math.min(FONTKING.comboMax, FONTKING.comboStep * streak)
+    streak++
+  }
+  const w = FONTKING.weight[o.mode][o.difficulty]
+  const total = Math.round((base + speed + combo) * w)
+  const s = Math.round(speed * w)
+  const c = Math.round(combo * w)
+  return { total, base: total - s - c, speed: s, combo: c }
 }
 
 /* ───────── 文字風景（單人） ───────── */

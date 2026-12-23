@@ -51,6 +51,8 @@
  *   實測 Chrome 的 pretty 管不到兩行的短句（「……越後面分數／越重」照樣孤字），所以短字一律用 balance。
  *   balance 只處理 6 行以內（Chrome），更長的段落會照一般換行。
  * - 長段落（文字風景的維基內文）用 pretty：只調最後幾行，不會整段變窄；不支援 pretty 的瀏覽器照一般換行。
+ * - 遊戲規則（.rules，五個遊戲的選單）也用 pretty：balance 會讓長句提早斷行、右邊空一大塊（2026-12-23 使用者回報）。
+ *   最後幾個字用 v-no-orphan（plugins/no-orphan.ts）黏在一起，避免孤字；每條開頭的「・」凸排，第二行起對齊文字。
  * - 成績圖（canvas）另外在 utils/shareCard.ts 的 wrap() 處理。
  */
 /*
@@ -68,10 +70,24 @@ html {
   text-wrap: wrap;
   text-wrap: pretty;
 }
+.rules li {
+  text-wrap: wrap;
+  text-wrap: pretty;
+  padding-left: 1em;
+  text-indent: -1em;
+}
+/* 規則裡的子項目（字力測驗的機會牌）：沒有「・」，整段往內縮 */
+.rules li.sub {
+  padding-left: 2em;
+  text-indent: 0;
+}
 
+/* 底色只放在 html：body 也有底色的話，會蓋住 z-index: -1 的動態網格背景（components/ArcadeBg.vue） */
+html {
+  background: var(--c-night);
+}
 html,
 body {
-  background: var(--c-night);
   color: var(--c-white);
   font-family: var(--font-body);
   /* 點陣字只有一個字重，不讓瀏覽器自己加粗、做斜體（會糊掉） */

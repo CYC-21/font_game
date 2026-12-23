@@ -119,7 +119,7 @@ function lockNow() {
     <ModeSelect :title="game.title" :subtitle="game.subtitle" :duel="false" @start="begin" />
     <details class="rules px-panel">
       <summary class="px-kicker cursor-pointer">遊戲規則</summary>
-      <ul class="mt-3 grid gap-1 text-sm text-[var(--c-dim)]">
+      <ul v-no-orphan class="mt-3 grid gap-1 text-sm text-[var(--c-dim)]">
         <li>・每局從題庫隨機出一個詞（{{ ZUZI_WORDS.length }} 題），每個字一關，會被切成約 5 塊依序落下。</li>
         <li>・淡淡的字是正確位置，左右對準、停在對的高度，拼得越準分數越高；掉到底會自動停。</li>
         <li class="touch-only">・手機：用下方的 ◀ ▶ 對準（按住連續移動）、按住 ▼ 加速，按「停住」或直接點盤面停住。</li>
@@ -375,6 +375,9 @@ function lockNow() {
   color: var(--c-cyan);
 }
 .keys {
+  /* 墊底色，不被背景網格線干擾 */
+  padding: 0.1rem 0.6rem;
+  background: rgba(5, 4, 26, 0.72);
   display: flex;
   gap: 1rem;
   font-size: 0.85rem;

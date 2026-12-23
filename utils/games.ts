@@ -49,6 +49,15 @@ export const GAMES: GameMeta[] = [
     duel: false,
     better: 'high',
   },
+  {
+    id: 'fontking',
+    title: '通靈之王',
+    subtitle: '一眼認出 justfont 字體',
+    path: '/play/fontking',
+    tags: ['單人', '需要網路'],
+    duel: false,
+    better: 'high',
+  },
 ]
 
 export function getGame(id: string): GameMeta | undefined {

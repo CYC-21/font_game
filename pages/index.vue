@@ -22,12 +22,12 @@ function bestLabel(id: (typeof GAMES)[number]['id'], better: 'high' | 'low') {
       <p class="press px-num blink mt-6">PRESS START</p>
     </header>
 
-    <section class="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
       <NuxtLink
         v-for="(g, i) in GAMES"
         :key="g.id"
         :to="g.path"
-        class="station px-panel"
+        class="station px-panel sm:last:odd:col-span-2 lg:last:odd:col-span-1"
       >
         <span class="px-label px-num">STAGE {{ String(i + 1).padStart(2, '0') }}</span>
         <h2 class="mt-2 text-xl font-black leading-snug text-[var(--c-yellow)]">{{ g.title }}</h2>
@@ -42,7 +42,8 @@ function bestLabel(id: (typeof GAMES)[number]['id'], better: 'high' | 'low') {
     </section>
 
     <footer class="mt-auto pt-12 text-center text-xs text-[var(--c-dim)]">
-      最佳紀錄只存在這台裝置的瀏覽器裡（清除瀏覽資料或用無痕模式會不見）
+      <!-- 墊一層底色，才不會被背景的網格線干擾 -->
+      <span class="inline-block bg-[rgba(5,4,26,0.72)] px-3 py-1">最佳紀錄只存在這台裝置的瀏覽器裡（清除瀏覽資料或用無痕模式會不見）</span>
     </footer>
   </main>
 </template>

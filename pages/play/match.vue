@@ -333,12 +333,12 @@ function shareResult() {
     <ModeSelect :title="game.title" :subtitle="game.subtitle" :duel="game.duel" @start="begin" />
     <details class="rules px-panel">
       <summary class="px-kicker cursor-pointer">遊戲規則</summary>
-      <ul class="mt-3 grid gap-1 text-sm text-[var(--c-dim)]">
+      <ul v-no-orphan class="mt-3 grid gap-1 text-sm text-[var(--c-dim)]">
         <li>・{{ BOARD_COLS }}×{{ BOARD_COLS }} 盤面：{{ BOARD_PAIRS }} 組牌＋{{ CHANCE_CARDS }} 張機會牌。翻兩張牌，找出「同一套字型」的一對；配對成功可以繼續翻（最多連續 {{ MAX_COMBO }} 次），失敗換人。</li>
         <li>・<b class="text-[var(--c-yellow)]">翻開的牌會放大在盤面旁的比對區</b>，仔細比對筆畫、字腔、收筆這些細節；最後翻開的兩張會一直留著，直到下一次翻牌。點比對區的圖可以全螢幕放大。</li>
         <li>・配對成功會顯示字型名稱，結算時列出這局全部的字型。</li>
         <li>・盤面有 {{ CHANCE_CARDS }} 張機會牌，翻到就隨機發動；一半的牌被翻開過之前，只會抽到透視、幸運、炸彈：</li>
-        <li v-for="e in CHANCE_EFFECTS" :key="e.id" class="pl-4">
+        <li v-for="e in CHANCE_EFFECTS" :key="e.id" class="sub">
           <b class="text-[var(--c-yellow)]">{{ e.title }}</b>：{{ e.desc }}<span v-if="e.duelOnly">（對戰限定）</span><span v-if="!e.early">（過半後）</span>
         </li>
         <li>・直接點牌翻開。限時 {{ Math.round(MATCH_LIMIT_SEC / 60) }} 分鐘。</li>

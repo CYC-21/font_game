@@ -15,12 +15,14 @@ export interface ShareItem {
   text?: string
   tag?: string
   tone?: ShareTone
+  /** quiz 用：題目句子，用題目的字體畫（family 是 css font-family，字型要已經載入） */
+  sample?: { text: string; family: string; weight: number }
 }
 
 export interface ShareSection {
   heading: string
-  /** list：一列一項（縮圖＋文字＋小標）；grid：格子排（一張圖＋下方小字）；flow：純文字接成一段（文字風景的路線） */
-  layout: 'list' | 'grid' | 'flow'
+  /** list：一列一項（縮圖＋文字＋小標）；grid：格子排（一張圖＋下方小字）；flow：純文字接成一段（文字風景的路線）；quiz：兩欄題目卡（通靈之王） */
+  layout: 'list' | 'grid' | 'flow' | 'quiz'
   cols?: number
   /** 圖片底色：預設白底；dark＝深色底（工人智慧的透明圖） */
   bg?: 'light' | 'dark'
@@ -237,6 +239,12 @@ function chip(ctx: CanvasRenderingContext2D, text: string, right: number, cy: nu
 export async function renderShareCard(raw: ShareCardData, baseURL = '/'): Promise<Blob> {
   const d = pixelSafeData(raw)
   await Promise.all([document.fonts.load(font(40, 400)), document.fonts.load(font(40, 900))]).catch(() => undefined)
+  // 題目句子的網路字型（遊戲中已經載過，這裡只是確認）；最多等 3 秒，載不到就用備用字畫
+  const samples = (d.sections ?? []).flatMap((s) => s.items.flatMap((i) => (i.sample ? [i.sample] : [])))
+  await Promise.race([
+    Promise.all(samples.map((q) => document.fonts.load(`${q.weight} 40px ${q.family}`, q.text).catch(() => undefined))),
+    new Promise((r) => window.setTimeout(r, 3000)),
+  ])
   const urls = (d.sections ?? []).flatMap((s) => s.items.flatMap((i) => i.imgs))
   const imgs = new Map<string, HTMLImageElement | null>()
   await Promise.all(urls.map(async (u) => imgs.set(u, await loadImg(u))))
@@ -320,6 +328,44 @@ export async function renderShareCard(raw: ShareCardData, baseURL = '/'): Promis
         y += 56
         ctx.fillText(l, PAD, y)
       }
+    } else if (s.layout === 'quiz') {
+      // 兩欄、由左到右再往下；白紙底、左邊色條表示對錯，答錯的多一行正解
+      const gap = 16
+      const cw = (W - PAD * 2 - gap) / 2
+      const ch = 172
+      const fit = (text: string, size: number, min: number, maxW: number, f: (n: number) => string) => {
+        let n = size
+        for (ctx.font = f(n); n > min && ctx.measureText(text).width > maxW; ctx.font = f(n)) n -= 1
+      }
+      ctx.textBaseline = 'middle'
+      s.items.forEach((it, k) => {
+        const x = PAD + (k % 2) * (cw + gap)
+        const top = y + Math.floor(k / 2) * (ch + gap)
+        const good = it.tone === 'good'
+        ctx.fillStyle = '#fbf8f1'
+        ctx.fillRect(x, top, cw, ch)
+        ctx.fillStyle = TONE[it.tone ?? 'none']
+        ctx.fillRect(x, top, 12, ch)
+        const tx = x + 30
+        const tw = cw - 30 - 16
+        const q = it.sample
+        if (q) {
+          ctx.fillStyle = '#2d2a26'
+          fit(q.text, 46, 16, tw, (n) => `${q.weight} ${n}px ${q.family}`)
+          ctx.fillText(q.text, tx, top + 48)
+        }
+        ctx.fillStyle = good ? '#0b7a5c' : '#b91c1c'
+        fit(it.text ?? '', 30, 18, tw, (n) => font(n, 700))
+        ctx.fillText(it.text ?? '', tx, top + (it.tag ? 102 : 116))
+        if (it.tag) {
+          ctx.fillStyle = '#2d2a26'
+          fit(it.tag, 28, 18, tw, (n) => font(n, 700))
+          ctx.fillText(it.tag, tx, top + 142)
+        }
+      })
+      ctx.textBaseline = 'alphabetic'
+      const rows = Math.ceil(s.items.length / 2)
+      y += rows * ch + (rows - 1) * gap
     } else if (s.layout === 'list') {
       const thumb = 112
       const rowH = thumb + 32

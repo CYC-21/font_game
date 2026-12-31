@@ -3,7 +3,7 @@ import { createJfLoader, type JfRequest } from '~/utils/jfLoader'
 import { ALL_FONTS, familyOf, fontStack, type FkQuestion, type JfFont } from '~/utils/fontkingBank'
 
 /**
- * 載入 justfont 網路字型（通靈之王、工人智慧用，其他頁面不會碰到 justfont）。
+ * 載入 justfont 網路字型（通靈之王、工人智慧、分合活字用，其他頁面不會碰到 justfont）。
  *
  * 通靈之王：
  * - 開局時一次把這 10 題要用的「字體＋字」交給 justfont：題目句子，以及作答後選項名稱要換成該字體顯示的字。

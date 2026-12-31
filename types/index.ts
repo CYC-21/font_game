@@ -1,4 +1,4 @@
-export type GameId = 'match' | 'zuzi' | 'bingo' | 'wiki' | 'fontking'
+export type GameId = 'match' | 'zuzi' | 'bingo' | 'wiki' | 'fontking' | 'huozi'
 
 /** solo＝單人、duel＝同一台裝置兩人對戰 */
 export type PlayMode = 'solo' | 'duel'

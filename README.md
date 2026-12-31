@@ -23,6 +23,7 @@ Nuxt 3（SPA）＋ Tailwind，**沒有後端**，可以直接放到 GitHub Pages
 | 字體 X 光（九宮格） | `/play/bingo` | 單人／雙人圈圈叉叉（同裝置輪流） | 秒數（越少越好，答錯加秒） |
 | 文字風景 | `/play/wiki` | 單人（需要網路） | 分數（越高越好，沒走到不記） |
 | 通靈之王 | `/play/fontking` | 單人（需要網路） | 分數（越高越好） |
+| 分合活字 | `/play/huozi` | 單人（沒有網路時只有粉圓的 2 組） | 分數（越高越好） |
 
 規則與參數集中在 `utils/scoring.ts`；遊戲清單在 `utils/games.ts`。
 
@@ -75,6 +76,27 @@ python3 scripts/bingo_import.py <素材資料夾> <題組代號> --title 題組�
 
 會產生 `face-N.jpg`、`solved-N.jpg`、`bone-N.png`（自動把紫色骨架線抽成透明圖）和 `meta.json`。目前有一組：`zi`（「字」）。
 
+## 分合活字的題庫
+
+每局隨機一組：五個字都少了同一個部件，把切下來的五片放回去，全部放好才能按「確認」。題庫在 `utils/huoziBank.ts`（2026-12-31 使用者指定）：
+
+| 部件 | 字型 | 字 |
+|---|---|---|
+| 木 | 蘭陽黑體 W7 | 朵森枯極林 |
+| 日 | 蘭陽黑體 W7 | 昔旨是旦旱 |
+| 火 | 金萱那提 半糖 | 災炎灶燒焙（炎是上面的火） |
+| 鳥 | 金萱 半糖 | 鵝鳧鷲鴻鴕 |
+| 金 | 金萱 二分糖（半糖的鍘切不開） | 釭鏡鍘鑰針 |
+| 氵 | 金萱 半糖 | 江溯波瀲菠 |
+| 魚 | 凝書體 | 蘇薊魯鯨鰹 |
+| 貝 | 粉圓 | 買賣貴賢圓 |
+| 日 | 粉圓 | 昭照明萌暇 |
+
+- 沒有圖檔：遊戲開始時直接從字型切（`utils/huoziEngine.ts`）。相連的筆畫算一塊，整塊都在題庫的 `box` 範圍裡就是部件。
+- 換字、換字型前先確認兩件事：字型真的有這個字（缺字時瀏覽器會用系統字代替，看不出來），而且部件沒有和旁邊的筆畫相連（例如「費」切不開）。之後重新量 `box`。
+- 每一片都一定要放回自己的字才算對，長得再像也不能互換（2026-12-31 使用者決定）。換字時要避開幾乎一模一樣的部件。
+- 計分（`utils/scoring.ts` 的 `HUOZI`）：每個字第一次確認就放對 160 分，之後 100、60、30；時間加分最多 200（20 秒內全拿，120 秒歸零）。滿分 1000。
+
 ## 開發
 
 ```bash
@@ -92,20 +114,20 @@ npm run dev
 1. 用 GitHub Desktop 把這個資料夾建成 repo 並 Publish（`node_modules`、`.nuxt`、`.output` 已在 `.gitignore`，不會上傳）。
 2. 第一次：GitHub 網頁 → repo → Settings → Pages → Source 選「GitHub Actions」。
 3. 之後確定是穩定版再 Push origin，約 2–3 分鐘網站更新，網址 `https://<帳號>.github.io/<repo 名稱>/`。進度看 Actions 分頁；打包失敗時網站維持上一版。
-4. 把 `<帳號>.github.io` 加進 justfont 後台的允許清單（通靈之王、工人智慧的網路字型）。
+4. 把 `<帳號>.github.io` 加進 justfont 後台的允許清單（通靈之王、工人智慧、分合活字的網路字型）。
 
 想先存檔但不更新網站：在 GitHub Desktop 只 Commit、不 Push；或推到別的分支（只有 main 會部署）。
 
 ## 字型與音樂
 
-- 工人智慧、通靈之王用 justfont 網路字型（`utils/jfWebfont.ts`；字體清單在 `utils/zuziEngine.ts` 的 `ZUZI_WEBFONTS`、`utils/fontkingBank.ts`）。正式網址要加進 justfont 後台的允許清單；連不上時工人智慧改用專案內的粉圓，通靈之王會請玩家重試。
+- 工人智慧、通靈之王、分合活字用 justfont 網路字型（`utils/jfWebfont.ts`；字體清單在 `utils/zuziEngine.ts` 的 `ZUZI_WEBFONTS`、`utils/fontkingBank.ts`、`utils/huoziBank.ts`）。正式網址要加進 justfont 後台的允許清單；連不上時工人智慧、分合活字改用專案內的粉圓，通靈之王會請玩家重試。
 
 ## 字型授權
 
 | 字型 | 檔案 | 授權 | 授權檔 |
 |---|---|---|---|
 | 俐方體11號 Cubic 11（介面字） | `assets/fonts/cubic-11/` | SIL OFL 1.1 | `assets/fonts/cubic-11/OFL.txt`，網站 `/fonts/cubic-11/OFL.txt` |
-| jf open 粉圓 2.1（工人智慧的備用字） | `assets/zuzi/huninn.ttf` | SIL OFL 1.1（漢字部分源自 Kosugi Maru，Apache-2.0） | `assets/zuzi/OFL.txt`，網站 `/fonts/jf-openhuninn/OFL.txt` |
+| jf open 粉圓 2.1（工人智慧的備用字、分合活字） | `assets/zuzi/huninn.ttf` | SIL OFL 1.1（漢字部分源自 Kosugi Maru，Apache-2.0） | `assets/zuzi/OFL.txt`，網站 `/fonts/jf-openhuninn/OFL.txt` |
 
 粉圓來源：https://github.com/justfont/open-huninn-font （`font/jf-openhuninn-2.1.ttf` 原檔，只改檔名）。
 OFL 規定：散布時要附上授權檔；不能單獨販售字型；若修改字型，不能沿用保留名稱「open huninn」「huninn」。
@@ -113,4 +135,5 @@ OFL 規定：散布時要附上授權檔；不能單獨販售字型；若修改�
   - 工人智慧：Eric Skiff - A Night Of Dizzy Spells
   - 字力測驗：Jeremy Blake - Powerup!
   - 字體 X 光、通靈之王：Kubbi - Digestive biscuit（共用 `bingo.mp3`）
+  - 文字風景、分合活字：Joshua McLean - Mountain Trials（共用 `wiki.mp3`）
 - 音效沿用活動版；活動版的音效測試頁 `/sound`（連到管理後台）通用版已拿掉（2026-12-15）。**聲音預設關閉**（音效和背景音樂都是）：右下角「聲音」按鈕（手機也能按）或 M 鍵打開，選擇記在這台裝置（localStorage `arcade.sound`）。遊戲中也可以按右下角按鈕切換（M 鍵在遊戲中無效，避免誤按）。

@@ -1,7 +1,7 @@
 /**
  * 背景音樂（BGM）
  *
- * 2026-12-09 加入。每個遊戲配一首（使用者指定，見 BGM/工人智慧.md；字體 X 光、通靈之王同一首）：
+ * 2026-12-09 加入。每個遊戲配一首（使用者指定，見 BGM/工人智慧.md；字體 X 光、通靈之王同一首；文字風景、分合活字同一首）：
  * - 音樂檔原封不動（public/bgm/ 是原檔複製、只改檔名；sha1 與原檔相同），不剪、不轉檔、不改音量。
  * - 循環播放（<audio loop>）。
  * - 音量只在「播放時」調：每首的播放音量依實測響度換算，讓四首聽起來一樣大，
@@ -19,7 +19,7 @@ import matchMp3 from '~/assets/bgm/match.mp3?url'
 import bingoMp3 from '~/assets/bgm/bingo.mp3?url'
 import wikiMp3 from '~/assets/bgm/wiki.mp3?url'
 
-export type BgmId = 'zuzi' | 'match' | 'bingo' | 'wiki' | 'fontking'
+export type BgmId = 'zuzi' | 'match' | 'bingo' | 'wiki' | 'fontking' | 'huozi'
 
 export interface BgmTrack {
   src: string
@@ -46,6 +46,15 @@ const DIGESTIVE_BISCUIT: BgmTrack = {
   boost: 1.6,
 }
 
+/** 文字風景、分合活字共用 */
+const MOUNTAIN_TRIALS: BgmTrack = {
+  src: wikiMp3,
+  artist: 'Joshua McLean',
+  title: 'Mountain Trials',
+  credit: 'Music: Joshua McLean - Mountain Trials',
+  rms: 0.2155, // -13.3 dBFS
+}
+
 export const BGM_TRACKS: Record<BgmId, BgmTrack> = {
   zuzi: {
     src: zuziMp3,
@@ -65,13 +74,8 @@ export const BGM_TRACKS: Record<BgmId, BgmTrack> = {
   },
   bingo: DIGESTIVE_BISCUIT,
   fontking: DIGESTIVE_BISCUIT,
-  wiki: {
-    src: wikiMp3,
-    artist: 'Joshua McLean',
-    title: 'Mountain Trials',
-    credit: 'Music: Joshua McLean - Mountain Trials',
-    rms: 0.2155, // -13.3 dBFS
-  },
+  wiki: MOUNTAIN_TRIALS,
+  huozi: MOUNTAIN_TRIALS,
 }
 
 /**

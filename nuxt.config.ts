@@ -32,7 +32,7 @@ export default defineNuxtConfig({
   },
   nitro: {
     prerender: {
-      routes: ['/', '/play/match', '/play/zuzi', '/play/bingo', '/play/wiki', '/play/fontking'],
+      routes: ['/', '/play/match', '/play/zuzi', '/play/bingo', '/play/wiki', '/play/fontking', '/play/huozi'],
     },
   },
 })

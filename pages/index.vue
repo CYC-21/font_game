@@ -22,12 +22,12 @@ function bestLabel(id: (typeof GAMES)[number]['id'], better: 'high' | 'low') {
       <p class="press px-num blink mt-6">PRESS START</p>
     </header>
 
-    <section class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+    <section class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       <NuxtLink
         v-for="(g, i) in GAMES"
         :key="g.id"
         :to="g.path"
-        class="station px-panel sm:last:odd:col-span-2 lg:last:odd:col-span-1"
+        class="station px-panel"
       >
         <span class="px-label px-num">STAGE {{ String(i + 1).padStart(2, '0') }}</span>
         <h2 class="mt-2 text-xl font-black leading-snug text-[var(--c-yellow)]">{{ g.title }}</h2>

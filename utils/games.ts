@@ -58,6 +58,15 @@ export const GAMES: GameMeta[] = [
     duel: false,
     better: 'high',
   },
+  {
+    id: 'huozi',
+    title: '分合活字',
+    subtitle: '同一個部件，放回它的字',
+    path: '/play/huozi',
+    tags: ['單人'],
+    duel: false,
+    better: 'high',
+  },
 ]
 
 export function getGame(id: string): GameMeta | undefined {

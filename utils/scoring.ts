@@ -2,7 +2,7 @@
  * 成績規則（全部集中在這裡）
  *
  * 通用版：每個遊戲各自記「這台裝置的最佳紀錄」，只記單人；雙人只分勝負、不記紀錄。
- * - 字力測驗、工人智慧：0–1000 分，越高越好。
+ * - 字力測驗、工人智慧、分合活字：0–1000 分，越高越好。
  * - 通靈之王：分數越高越好；各模式、難度共用一筆，滿分依難度是 900～1200。
  * - 文字風景：分數越高越好；三個難度各記一筆，滿分依難度是 1000／1500／2000。
  * - 字體 X 光：完成秒數（答錯加秒），越少越好。
@@ -145,6 +145,27 @@ export function fontkingScore(o: {
   const s = Math.round(speed * w)
   const c = Math.round(combo * w)
   return { total, base: total - s - c, speed: s, combo: c }
+}
+
+/* ───────── 分合活字（單人） ───────── */
+/**
+ * 每個字看第幾次確認才放對，再加時間加分；一次全對而且 timeFull 秒內＝1000。
+ */
+export const HUOZI = {
+  /** 第 1、2、3 次確認放對的分數；第 4 次以後都算最後一個 */
+  perChar: [160, 100, 60, 30],
+  timeMax: 200,
+  /** 這個秒數以內拿滿時間加分，到 timeZero 秒歸零（中間依比例） */
+  timeFull: 20,
+  timeZero: 120,
+}
+
+/** tries：每個字第幾次確認才對（0＝還沒對） */
+export function huoziScore(o: { tries: number[]; sec: number }): { total: number; place: number; time: number } {
+  const last = HUOZI.perChar.length - 1
+  const place = o.tries.reduce((a, n) => a + (n ? HUOZI.perChar[Math.min(n - 1, last)]! : 0), 0)
+  const time = Math.round(HUOZI.timeMax * clamp01((HUOZI.timeZero - o.sec) / (HUOZI.timeZero - HUOZI.timeFull)))
+  return { total: finalize(place + time), place, time }
 }
 
 /* ───────── 文字風景（單人） ───────── */
